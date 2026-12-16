@@ -24,7 +24,7 @@ No direct writes to the Moodle database. All integration development starts agai
 
 ## Development status
 
-Phase 02 in progress: isolated Moodle 4.5.17, service databases, Kafka, synthetic fixtures and infrastructure CI configuration committed. Runtime verification pending; no Java or Angular application yet. See [local infrastructure guide](docs/deployment/local-infrastructure.md).
+Phase 02 validated by [Infrastructure CI](https://github.com/chmoreira12/lms-control/actions/runs/49819231080). Phase 03 in progress: initial Academic Service, PostgreSQL/Flyway, restrictive security, health probes, Docker packaging and Backend CI committed; backend verification pending. See [Academic Service guide](docs/deployment/academic-service.md). No Moodle client or Angular application yet. See [local infrastructure guide](docs/deployment/local-infrastructure.md).
 
 ## Continue development in a new conversation
 

@@ -21,7 +21,7 @@ Align with the Payment Engine repository as inspected on 2026-12-16 (reference c
 | Observability | Actuator, Micrometer, Prometheus, Grafana; OpenTelemetry tracing planned |
 | API contracts | REST, OpenAPI; versioned Kafka JSON contracts |
 | Resilience | timeouts, bounded retry, circuit breaker/rate limits; evaluate compatible Resilience4j |
-| Moodle | 4.5.17 LTS local lab (security-only support to Oct 2027), moodlehq/moodle-php-apache:8.3, dedicated PostgreSQL 17.6; target version and runtime validation pending; optional local plugin |
+| Moodle | 4.5.17 LTS local lab (security-only support to Oct 2027), moodlehq/moodle-php-apache:8.3, dedicated PostgreSQL 17.6; local lab runtime validated; institutional target version pending; optional local plugin |
 | Redis | optional if session/cache/coordination requirements justify |
 
-Do not copy Payment Engine domain code or credentials. Reuse conventions: services/ layout, independent Maven builds, database migrations, outbox and reconciliation, security, CI workflows and local observability/deployment. Introduce dependencies only in the relevant milestone. Do not require a complete Kubernetes/monitoring stack to boot the initial Moodle lab. No runtime validation yet.
+Do not copy Payment Engine domain code or credentials. Reuse conventions: services/ layout, independent Maven builds, database migrations, outbox and reconciliation, security, CI workflows and local observability/deployment. Introduce dependencies only in the relevant milestone. Do not require a complete Kubernetes/monitoring stack to boot the initial Moodle lab. Local infrastructure passed Infrastructure CI run 49819231080; Academic Service dependency and runtime verification pending Backend CI run 49820703017. OpenAPI, Spring Cloud Gateway and other service dependencies will be introduced with their corresponding features.

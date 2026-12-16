@@ -53,7 +53,7 @@ set +a
 python3 tests/containers/smoke.py
 ```
 
-GitHub Actions Infrastructure CI creates disposable passwords, validates Compose/script syntax, starts databases/Kafka, provisions topics, builds Moodle, runs installer, seeds twice, checks fixtures, verifies six Kafka topics and logs in as system manager, category manager and student. Run manually from Actions if no push run is triggered. It cleans up the disposable volumes. Actual success requires a completed green run; no run observed at this checkpoint. Docker/Podman unavailable in authoring environment.
+GitHub Actions Infrastructure CI creates disposable passwords, validates Compose/script syntax, starts databases/Kafka, provisions topics, builds Moodle, runs installer, seeds twice, checks fixtures, verifies six Kafka topics and logs in as system manager, category manager and student. Run manually from Actions if no push run is triggered. It cleans up the disposable volumes. Acceptance evidence: [Infrastructure CI run 49819231080](https://github.com/chmoreira12/lms-control/actions/runs/49819231080) completed successfully at commit c0f909b915c522362e0b0fb7c7600fc51f3099c9; all lab-smoke steps passed, including Moodle install, repeated seeding, fixture verification and authenticated sessions. Docker/Podman unavailable in authoring environment; CI provided runtime evidence.
 
 Stop: `docker compose down`. To intentionally reset ONLY disposable local data, `docker compose down -v` destroys all lab volumes.
 

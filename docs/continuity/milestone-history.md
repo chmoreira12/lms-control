@@ -36,3 +36,11 @@ Append chronological entries after significant milestones; preserve prior entrie
 - c0f909b915c522362e0b0fb7c7600fc51f3099c9: infrastructure CI and smoke tests.
 - Evidence: GitHub commits confirmed, official Moodle requirements/tag/CLI/manual enrollment source inspected; Docker unavailable locally; no run returned when queried for CI commit. No runtime pass claimed.
 - Next: obtain Docker-capable CI evidence, correct failures and close phase 02 only when validated, then bootstrap academic-service.
+
+## 2026-12-16 — Phase 02 acceptance and Phase 03 Academic Service foundation
+- Infrastructure CI run 49819231080 passed every step at c0f909b915c522362e0b0fb7c7600fc51f3099c9; phase 02 accepted. Evidence: https://github.com/chmoreira12/lms-control/actions/runs/49819231080.
+- 326de46cfaf29c3e56352e185a146de33a516453: Spring Boot bootstrap, fail-closed security and health probes.
+- 6811ce0b8289c9567517346c9357ea78dd00fa89: academic-owned persistence configuration, first operation journal migration and PostgreSQL integration test.
+- 8911edcfcdd3bfad31ca2a9e56ed93b3f0eb9ba2: independent container and application Compose overlay.
+- 68b0fe635079bcfd73a45053fe891cd7d8ec5345: Maven/Testcontainers/JaCoCo/container CI.
+- Backend CI run 49820703017 queued when checked; no backend acceptance claimed. Next: inspect/fix CI, then advance the Academic vertical slice; other services and API contract work remain pending.
