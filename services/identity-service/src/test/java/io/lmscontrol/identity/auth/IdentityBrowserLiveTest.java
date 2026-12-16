@@ -36,7 +36,7 @@ class IdentityBrowserLiveTest {
             // Avoid logging arbitrary response bodies or URLs that may contain authorization codes.
             assertThat(process.exitValue()).as("Lab HTTP flow passed").isZero();
             var result = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-            assertThat(result.contains("student denied and category manager verified"))
+            assertThat(result.contains("logout before callback denied"))
                     .as("Expected completion marker").isTrue();
         } finally {
             process.destroyForcibly();

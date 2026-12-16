@@ -1,4 +1,5 @@
 """Exercise actual HTTP redirects and form consent; not a browser-engine test."""
+import copy
 import http.cookiejar
 import urllib.error
 import urllib.parse
@@ -86,12 +87,15 @@ def main():
     wrong = CALLBACK + "?" + urllib.parse.urlencode({"state": "x" * 43, "code": params["code"][0]})
     headers, _ = request(jar, wrong, 303)
     assert headers["Location"] == "/auth/lab/denied"
+    stale = http.cookiejar.CookieJar()
+    for cookie in jar:
+        stale.set_cookie(copy.copy(cookie))
     headers, _ = request(jar, callback, 303)
     assert headers["Location"] == "/auth/lab/verified"
     assert "Max-Age=0" in headers.get("Set-Cookie", "")
     _, page = request(jar, IDENTITY + headers["Location"], 200)
     assert "Nao representa uma sessao autenticada" in page
-    headers, _ = request(jar, callback, 303)
+    headers, _ = request(stale, callback, 303)
     assert headers["Location"] == "/auth/lab/denied"
     request(jar, IDENTITY + "/api/v1/auth/session", 403, check_cache=False)
     print("Browser flow: signed consent, bound callback, replay denial and no central session verified")
@@ -105,6 +109,16 @@ def main():
     headers, _ = request(manager, headers["Location"], 303)
     assert headers["Location"] == "/auth/lab/verified"
     print("Browser flow: student denied and category manager verified")
+
+    revoked, _, logout = login("lab_manager_003")
+    fields = consent(revoked, start(revoked))
+    headers, _ = request(revoked, endpoint, 303, fields)
+    callback = headers["Location"]
+    with browser(revoked).open(logout, timeout=30) as response:
+        response.read()
+    headers, _ = request(revoked, callback, 303)
+    assert headers["Location"] == "/auth/lab/denied"
+    print("Browser flow: logout before callback denied")
 
 
 if __name__ == "__main__":
