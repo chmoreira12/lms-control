@@ -87,6 +87,12 @@ jobs:
           . ./.env
           set +a
           python3 tests/containers/moodle_grants.py
+      - name: Verify live Moodle session revalidation
+        run: |
+          set -a
+          . ./.env
+          set +a
+          python3 tests/containers/moodle_session_handles.py
       - name: Container status
         if: always()
         run: docker compose ps -a
