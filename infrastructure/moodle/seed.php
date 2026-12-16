@@ -65,6 +65,8 @@ function lab_user(string $type, int $index, bool $verify, $password): int {
         'email' => "$username@example.invalid",
         'auth' => 'manual',
         'confirmed' => 1,
+        'city' => 'Lab City',
+        'country' => 'BR',
         'mnethostid' => $GLOBALS['CFG']->mnet_localhost_id,
         'password' => $password,
     ]);
@@ -89,7 +91,7 @@ function lab_enroll($manual, $instance, int $user, int $role, bool $verify): voi
     if (!$DB->record_exists('user_enrolments', ['enrolid' => $instance->id, 'userid' => $user, 'status' => ENROL_USER_ACTIVE])
             || !$DB->record_exists('role_assignments', [
                 'roleid' => $role, 'userid' => $user, 'contextid' => $context->id,
-                'component' => 'enrol_manual', 'itemid' => $instance->id,
+                'component' => '', 'itemid' => 0,
             ])) {
         throw new RuntimeException('Expected active manual enrollment and role are missing');
     }
@@ -166,6 +168,9 @@ for ($i = 0; $i < 20; $i++) {
         lab_enroll($manual, $instance, $student, (int)$roles['student'], $verify);
     }
     lab_enroll($manual, $instance, $teachers[$i % count($teachers)], (int)$roles['editingteacher'], $verify);
+    if ($DB->count_records('user_enrolments', ['enrolid' => $instance->id]) !== 16) {
+        throw new RuntimeException("Unexpected enrollment count: $shortname");
+    }
 }
 echo "Verified fixture identities: 5 root categories, 10 subcategories, 20 courses, "
     . "100 students, 10 teachers, 3 managers, 300 student and 20 teacher enrollments.\n";
