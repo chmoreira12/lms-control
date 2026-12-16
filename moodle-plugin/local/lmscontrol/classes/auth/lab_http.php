@@ -15,7 +15,7 @@ final class lab_http {
     }
 
     /** Disabled unless the disposable lab is explicitly configured with a strong secret. */
-    public static function require_enabled(): string {
+    public static function require_lab_secret(): string {
         global $CFG;
         $secret = getenv('LMS_BRIDGE_SECRET');
         if (empty($CFG->lmscontrol_local_lab) || $CFG->wwwroot !== 'http://moodle.test:18080'
@@ -23,6 +23,11 @@ final class lab_http {
                 || !$secret || !preg_match('/\A[a-f0-9]{64}\z/', $secret)) {
             self::respond(404, ['error' => 'not_available']);
         }
+        return $secret;
+    }
+
+    public static function require_enabled(): string {
+        $secret = self::require_lab_secret();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             header('Allow: POST');
             self::respond(405, ['error' => 'method_not_allowed']);
