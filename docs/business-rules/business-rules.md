@@ -1,0 +1,21 @@
+# Business rules
+
+| ID | Rule |
+|---|---|
+| BR-01 | Moodle is the source of truth for users, courses, roles, categories and enrollment. |
+| BR-02 | No direct reads or writes to Moodle database by the external application. |
+| BR-03 | A platform account is distinct from a course enrollment. |
+| BR-04 | A manager's role name is not sufficient authorization: check capabilities and target context, including inherited permissions. |
+| BR-05 | Role assignment is limited to roles the acting user can actually assign. |
+| BR-06 | Existing account matching uses an explicitly configured stable identifier; ambiguous matches are rejected. |
+| BR-07 | A create/enroll workflow can partially succeed. Record steps separately and reconcile before retry; no automatic deletion as compensation. |
+| BR-08 | Course visibility, temporal status and actual access/enrollment availability are separate concepts. |
+| BR-09 | Proposed year filter: calendar year of start date in configured institutional timezone; pending confirmation. |
+| BR-10 | Proposed temporal status: scheduled before start, ongoing from start until end, ended at/after end; no end date is open-ended. Invalid or missing dates are reported, not invented. |
+| BR-11 | Participant counts must define active enrollment, distinct users per role, inherited management roles and scope; multiple roles can overlap. Do not claim categories are mutually exclusive. |
+| BR-12 | Duplication defaults to no user data and exposes supported copy options only. |
+| BR-13 | Sensitive mutations require confirmation; every mutation attempt and outcome is auditable without secrets. |
+| BR-14 | No destructive course/user deletion in v1 unless separately approved and designed. |
+| BR-15 | Revalidate actor permissions for each batch operation, including resumed jobs; stop unauthorized work. |
+
+Date/role/count semantics and institutional identity matching must be validated before implementation acceptance.
