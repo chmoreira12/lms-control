@@ -61,7 +61,7 @@ Stop: `docker compose down`. To intentionally reset ONLY disposable local data, 
 The optional Compose overlay starts Academic Service, Identity Service and API Gateway with their owned databases. See [identity and gateway guide](identity-gateway.md); application-network CI passed (49869267301). Host ports 18081, 18082 and 18083 are loopback-only development bindings.
 
 ## Session eligibility validation
-The new local_lmscontrol plugin is copied by the named BuildKit context. Infrastructure CI now runs `python3 tests/containers/moodle_eligibility.py` with the disposable fixture password exported, after seed and regular login checks. See [session bridge guide](../security/moodle-session-bridge.md). New plugin and build-context regression CI is pending.
+The new local_lmscontrol plugin is copied by the named BuildKit context. Infrastructure CI now runs `python3 tests/containers/moodle_eligibility.py` with the disposable fixture password exported, after seed and regular login checks. See [session bridge guide](../security/moodle-session-bridge.md). Plugin and build-context regression CI passed (49871586441/49871586408). Optional lab grant endpoints require LMS_BRIDGE_SECRET in ignored .env (64 lowercase hex characters generated randomly); leave empty to disable. Run admin/cli/upgrade.php after rebuilding an existing lab to install grant schema version 2026121601. See [one-time grant guide](../security/moodle-grants.md). New grant CI pending.
 
 ## Study by commit
 Database per Service and environment isolation; KRaft and topic provisioning; Moodle CLI and runtime configuration; Moodle category/course/user/enrollment APIs, scoped roles and fixture reuse; container-level CI and HTTP session smoke tests. See milestone history for commit references.

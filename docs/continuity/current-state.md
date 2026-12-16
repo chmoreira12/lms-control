@@ -1,7 +1,7 @@
 # Current state — 2026-12-16
 
 ## Checkpoint
-Phases 01, 02 and initial phase 04 complete. Phase 03/05 in progress: Academic, Identity and Gateway foundations accepted by Backend CI; initial Moodle browser eligibility plugin and security threat model committed, live validation pending. No central manager session issuance, administrative API, Angular frontend or batch/audit services yet. No connection to institutional Moodle.
+Phases 01, 02 and initial phase 04 complete. Phase 03/05 in progress: Academic, Identity and Gateway foundations accepted by Backend CI; initial Moodle browser eligibility plugin validated; lab-only one-time grant issue/redeem and tests committed, live grant validation pending. No central manager session issuance, administrative API, Angular frontend or batch/audit services yet. No connection to institutional Moodle.
 
 ## Completed and committed
 - Planning, four-service/Kafka architecture (ADR-0002), scope, rules, security, stack and draft contracts.
@@ -33,7 +33,10 @@ Phases 01, 02 and initial phase 04 complete. Phase 03/05 in progress: Academic, 
 - 050188322ae6164689586a423d693e9ec689cf9d — ADR-0003 session bridge design and local_lmscontrol capability eligibility endpoint.
 - b99dd3c0a418e568f150b1b5b239cf08f633328a — named Docker plugin build context, real Moodle eligibility smoke tests and CI path coverage.
 
-Last implementation: b99dd3c0a418e568f150b1b5b239cf08f633328a. Verify main HEAD when resuming.
+- c4b5b610ba9239411244b053b83ecd1cb9ec70fa — Moodle XMLDB grant schema/upgrade, S256 challenge, 60-second hashed grants, single-use lock, authenticated lab redemption and original-session/capability checks.
+- 3f2eecc97066c415ea7d4dea5a6d5b17becfdfdb — optional Compose secret, disposable CI credentials and real grant security smoke scenarios.
+
+Last implementation: 3f2eecc97066c415ea7d4dea5a6d5b17becfdfdb. Verify main HEAD when resuming.
 
 ## Validation
 - Infrastructure CI [run 49819231080](https://github.com/chmoreira12/lms-control/actions/runs/49819231080), commit c0f909b915c522362e0b0fb7c7600fc51f3099c9: completed success; all job steps verified, including PostgreSQL/Kafka start, topics, Moodle installation, repeated fixture seeding and authenticated sessions. Phase 02 accepted.
@@ -41,16 +44,17 @@ Last implementation: b99dd3c0a418e568f150b1b5b239cf08f633328a. Verify main HEAD 
 - Infrastructure CI 49821565199 and Backend CI 49821817599 completed success. Moodle Integration CI 49821817701 completed failure: 9/9 contract tests and 3/3 host live tests passed; 0/3 container live tests passed (HTTP 303 / HTTP_FAILURE). Canonical origin mismatch is the diagnosed hypothesis; fix pending verification.
 - Corrected Infrastructure CI 49823434854, Moodle Integration CI 49823434750 and Backend CI 49823395203 all completed success. Live log confirms 9+3+3 tests, no failures/errors/skips; fixtures and login smoke passed. Phase 04 initial read-only integration accepted; previous intermediate failures superseded.
 - Expanded [Backend CI 49869267301](https://github.com/chmoreira12/lms-control/actions/runs/49869267301) completed success on e2a81f04: Academic, Identity, Gateway matrix jobs and integrated application-network smoke all passed. Spring Cloud BOM and runtime verified. Intermediate run 49869159289 failed but is superseded by green matrix/network acceptance.
-- New [Infrastructure CI 49871586441](https://github.com/chmoreira12/lms-control/actions/runs/49871586441) and [Moodle Integration CI 49871586408](https://github.com/chmoreira12/lms-control/actions/runs/49871586408) queued on b99dd3c at checkpoint. New plugin installation, eligibility and regression results not yet confirmed.
+- Infrastructure CI 49871586441 and Moodle Integration CI 49871586408 completed success at b99dd3c; verified plugin installation, real eligibility scenarios and read-only host/container regression.
+- New [Infrastructure CI 49873056973](https://github.com/chmoreira12/lms-control/actions/runs/49873056973) and [Moodle Integration CI 49873056840](https://github.com/chmoreira12/lms-control/actions/runs/49873056840) queued on 3f2eecc when checked. Intermediate runs 49872941214/49872941380 predate grant smoke wiring; use final runs. No grant pass claimed.
 - Commands: see docs/deployment/academic-service.md and docs/deployment/local-infrastructure.md.
 
 ## Next action
-1. Inspect main HEAD and runs 49871586441/49871586408. Verify plugin installation, all real eligibility scenarios and read-only Java/Moodle regressions; repair failures in focused commits, record actual evidence. Do not weaken Moodle session/capability checks.
-2. Read ADR-0003 and docs/security/moodle-session-bridge.md. Verify Moodle 4.5 session manager APIs and supported revocation mechanism before persisting any session handle. Then implement browser transaction state/PKCE and one-time grant issuance/redemption with authenticated backchannel; test expiry, replay/concurrency, forged actor, logout and revoked access. No raw Moodle cookie transfer, no unrestricted service credential or mock login. Add Java session persistence and migration in the corresponding slice.
-3. Only after end-to-end security acceptance, enable narrowly scoped authenticated Gateway/resource routes and domain capability checks. Phase 03 remains open for remaining foundations, phase 05 open for actual auth. No administrative calls yet.
+1. Inspect HEAD and runs 49873056973/49873056840; verify new schema, grant scenarios including concurrent redemption/expiry/logout, and regressions. Fix failures by domain, record evidence. Test existing lab upgrade separately as fresh CI does not prove upgrade.
+2. Read ADR-0003 and docs/security/moodle-grants.md. Implement Java Identity Service backchannel adapter and server-owned browser transaction (state and PKCE, exact callback/redirect and cookie binding); test against real Moodle. No central session or administrative route until live ongoing revalidation and browser binding are proven. Grant response currently has only actor/scope, not a central revocation handle. Moodle session_exists is simplified and does not invoke auth hooks; resolve target SSO semantics.
+3. Add Java session migration, internal service authentication, CSRF, rotation, revocation and operation-specific permission tests in subsequent slices. Phase 03/05 still open. No institutional access.
 
 ## Open decisions/blockers
-- Actual target Moodle version, SSO/authentication, permissions, plugin policy, API allowlist, custom fields/roles and identity matching unknown. Lab bridge design is provisional; administrator shortcut disabled for central eligibility, manager archetype receives capability by default; confirm target policy. Category eligibility currently scans contexts until a grant is found; profile scale before deployment.
+- Actual target Moodle version, SSO/authentication, permissions, plugin policy, API allowlist, custom fields/roles and identity matching unknown. Lab bridge design is provisional; administrator shortcut disabled for central eligibility, manager archetype receives capability by default; confirm target policy. Category eligibility currently scans contexts until a grant is found; profile scale before deployment. Lab grant endpoints disabled by default, HTTP local only; production TLS, privacy/cleanup, rotation and rate limiting pending.
 - Local Moodle 4.5.17 validated for lab only; PHP image minor tag is not digest-pinned. Validate patches, target version and deployment security before deployment. Cron not yet configured; fixture dates are relative to first seeding.
 - Year filter and role counting semantics provisional. Hosting, privacy retention, service authentication, event schemas, staged input access and global Moodle request limit pending.
 - Local Moodle canonical URL is now http://moodle.test:18080. Host users need a hosts entry; Docker uses the alias and same port. The revised routing passed live integration CI.

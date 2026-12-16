@@ -73,3 +73,10 @@ Append chronological entries after significant milestones; preserve prior entrie
 - 050188322ae6164689586a423d693e9ec689cf9d: lab bridge threat model, dedicated Moodle capability and session-bound eligibility endpoint.
 - b99dd3c0a418e568f150b1b5b239cf08f633328a: Compose named plugin context and real session/eligibility smoke tests, infrastructure/integration CI paths.
 - New runs 49871586441 and 49871586408 queued when checked. No new plugin acceptance claimed. No central session or business API enabled. Next: validate eligibility, then secure one-time grant/session exchange and revocation.
+
+## 2026-12-16 — Moodle eligibility accepted; one-time grant increment
+- Infrastructure CI 49871586441 and Moodle Integration CI 49871586408 passed on b99dd3c. Real eligibility and read-only regressions accepted.
+- c4b5b610ba9239411244b053b83ecd1cb9ec70fa: lab grant schema, SHA-256 code/session digests, S256 PKCE, 60-second expiry, lock-based redemption, originating Moodle session check and capability recheck.
+- 3f2eecc97066c415ea7d4dea5a6d5b17becfdfdb: optional secret, Compose and live security tests (including concurrent redemption, logout and expiry).
+- New 49873056973/49873056840 queued at checkpoint. No runtime grant evidence yet. No central session, Java callback or business route enabled.
+- Next: validate final CI, then Java backchannel and browser transaction/state; ongoing revalidation and institutional SSO unresolved.
