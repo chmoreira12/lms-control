@@ -108,3 +108,10 @@ Append chronological entries after significant milestones; preserve prior entrie
 - 46b05c4a9ccf49fddafad558fac23d180035d104: actual HTTP protocol test and CI.
 - 26d7c0ade552ff96d2ffbe72ba581610a1432423: stale cookie replay and logout before callback.
 - New runs 49933049338/49933049610/49933049418 queued at checkpoint. No new pass claimed. No central session/Gateway auth routing/business API. Next: verify CI then central session security and actual browser verification; institutional SSO remains unresolved.
+
+## 2026-12-16 — HTTP browser flow accepted; CI artifact promotion and Chromium
+- Infrastructure CI 49933049610 and Moodle Integration CI 49933049418 passed on 26d7c0a; IdentityBrowserLiveTest ran 1 test and IdentityMoodleLiveTest ran 2 tests, zero failures/errors/skips. Backend CI 49932965313 passed on 46b05c4; subsequent 49933049338 failed only during Academic Docker build because Maven Central returned HTTP 429 resolving the parent POM. All Maven tests passed, integrated application-network job skipped.
+- 5da5573bed1ee00509e5e5219a05c8fce0eef418: package verified JAR once, compare embedded bytes, export/load same images and run network smoke without rebuild. Local source build preserved.
+- ab4d9dbc9451a151ae84a8dcef12c6441abcf889: real Chromium SameSite test using pinned Playwright.
+- 4ac4db63eb62d4679ebae7f06229fa9b3f61a9c9: explicit isolated context cleanup.
+- New runs 49934613352/49934669480/49934669478 pending when queried. No new pass claimed. Next: verify CI and browser acceptance, then central sessions; no business route or central cookie yet.
