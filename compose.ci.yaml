@@ -1,0 +1,11 @@
+# CI only: use the exact locally loaded images produced by the verified matrix jobs.
+services:
+  academic-service:
+    image: lms-academic-service:ci
+    pull_policy: never
+  identity-service:
+    image: lms-identity-service:ci
+    pull_policy: never
+  api-gateway:
+    image: lms-api-gateway:ci
+    pull_policy: never

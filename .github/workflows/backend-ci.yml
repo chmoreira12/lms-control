@@ -6,12 +6,14 @@ on:
     paths:
       - 'services/**'
       - 'compose.apps.yaml'
+      - 'compose.ci.yaml'
       - '.github/workflows/backend-ci.yml'
   pull_request:
     branches: [main]
     paths:
       - 'services/**'
       - 'compose.apps.yaml'
+      - 'compose.ci.yaml'
       - '.github/workflows/backend-ci.yml'
   workflow_dispatch:
 
@@ -46,7 +48,17 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Build service container
-        run: docker build -t lms-${{ matrix.service }}:ci services/${{ matrix.service }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/verified-jar"
+          cp "services/${{ matrix.service }}/target/${{ matrix.service }}-0.1.0-SNAPSHOT.jar" "$RUNNER_TEMP/verified-jar/application.jar"
+          docker build --target verified --build-context "verified_jar=$RUNNER_TEMP/verified-jar" \
+            -t lms-${{ matrix.service }}:ci services/${{ matrix.service }}
+          container="$(docker create lms-${{ matrix.service }}:ci)"
+          trap 'docker rm -f "$container" >/dev/null' EXIT
+          docker cp "$container:/app/application.jar" "$RUNNER_TEMP/container-application.jar"
+          cmp "$RUNNER_TEMP/verified-jar/application.jar" "$RUNNER_TEMP/container-application.jar"
       - name: Validate packaged Academic Service readiness
         if: matrix.service == 'academic-service'
         shell: bash
@@ -75,6 +87,18 @@ jobs:
           done
           test "$ready" -eq 1
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18081/api/v1/courses)" = 403
+      - name: Export verified image
+        run: |
+          mkdir -p "$RUNNER_TEMP/images"
+          docker save lms-${{ matrix.service }}:ci | gzip -1 > "$RUNNER_TEMP/images/${{ matrix.service }}.tar.gz"
+      - name: Upload verified image
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-${{ matrix.service }}
+          path: ${{ runner.temp }}/images/${{ matrix.service }}.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
       - name: Cleanup container smoke test
         if: always() && matrix.service == 'academic-service'
         run: |
@@ -102,10 +126,23 @@ jobs:
                   dotenv.write(f"{name}={value}\n")
           PY
           chmod 600 .env
-      - name: Build and start application services
+      - name: Download verified service images
+        uses: actions/download-artifact@v4
+        with:
+          pattern: image-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/images
+      - name: Load verified service images
         run: |
-          docker compose -f compose.yaml -f compose.apps.yaml config --quiet
-          docker compose -f compose.yaml -f compose.apps.yaml up -d --build --wait --wait-timeout 240 api-gateway
+          set -euo pipefail
+          for service in academic-service identity-service api-gateway; do
+            docker load -i "$RUNNER_TEMP/images/$service.tar.gz"
+            docker image inspect "lms-$service:ci" >/dev/null
+          done
+      - name: Start application services from verified images
+        run: |
+          docker compose -f compose.yaml -f compose.apps.yaml -f compose.ci.yaml config --quiet
+          docker compose -f compose.yaml -f compose.apps.yaml -f compose.ci.yaml up -d --no-build --wait --wait-timeout 240 api-gateway
       - name: Check readiness and gateway routing
         run: |
           set -euo pipefail
@@ -122,9 +159,9 @@ jobs:
           test "$(curl --max-time 10 -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18082/api/v1/auth/session)" = 403
       - name: Container status
         if: always()
-        run: docker compose -f compose.yaml -f compose.apps.yaml ps -a
+        run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.ci.yaml ps -a
       - name: Clean disposable network
         if: always()
         run: |
-          docker compose -f compose.yaml -f compose.apps.yaml down -v --remove-orphans
+          docker compose -f compose.yaml -f compose.apps.yaml -f compose.ci.yaml down -v --remove-orphans
           rm -f .env
