@@ -62,27 +62,13 @@ final class grants {
             // Consume before returning a result. If any subsequent validation fails,
             // the caller must begin a new authorization attempt.
             $DB->delete_records(self::TABLE, ['id' => $grant->id]);
-            $user = $DB->get_record('user', ['id' => $grant->userid]);
-            if (!$user || !self::session_is_live((int)$grant->userid, $grant->sessionhash)) {
+            if ((int)$grant->expiresat <= time()) {
                 return null;
             }
-            $scope = eligibility::scope_for_user($user);
-            if ($scope === null || (int)$grant->expiresat <= time()) {
-                return null;
-            }
-            return ['userid' => (int)$user->id, 'scope' => $scope];
+            return session_handles::issue((int)$grant->userid, $grant->sessionhash);
         } finally {
             $lock->release();
         }
     }
 
-    private static function session_is_live(int $userid, string $digest): bool {
-        foreach (manager::get_sessions_by_userid($userid) as $record) {
-            if (hash_equals($digest, hash('sha256', $record->sid))
-                    && manager::session_exists($record->sid)) {
-                return true;
-            }
-        }
-        return false;
-    }
 }

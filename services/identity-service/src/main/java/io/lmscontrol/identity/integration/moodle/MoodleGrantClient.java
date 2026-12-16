@@ -86,10 +86,13 @@ public final class MoodleGrantClient implements GrantRedeemer {
     private RedeemedActor parseActor(String body) {
         try {
             JsonNode node = json.readTree(body);
-            if (node == null || !node.isObject() || node.size() != 2
+            if (node == null || !node.isObject() || node.size() != 4
                     || !node.path("userid").isIntegralNumber()
                     || !node.path("userid").canConvertToLong()
-                    || !node.path("scope").isTextual()) {
+                    || !node.path("scope").isTextual()
+                    || !node.path("handle").isTextual()
+                    || !node.path("expires_at").isIntegralNumber()
+                    || !node.path("expires_at").canConvertToLong()) {
                 throw new GrantExchangeException(INVALID_RESPONSE);
             }
             long id = node.path("userid").asLong();
@@ -98,7 +101,11 @@ public final class MoodleGrantClient implements GrantRedeemer {
                 case "category" -> RedeemedActor.Scope.CATEGORY;
                 default -> throw new GrantExchangeException(INVALID_RESPONSE);
             };
-            return new RedeemedActor(id, scope);
+            var expiry = java.time.Instant.ofEpochSecond(node.path("expires_at").asLong());
+            if (!expiry.isAfter(java.time.Instant.now()) || expiry.isAfter(java.time.Instant.now().plusSeconds(905))) {
+                throw new GrantExchangeException(INVALID_RESPONSE);
+            }
+            return new RedeemedActor(id, scope, node.path("handle").asText(), expiry);
         } catch (RuntimeException ex) {
             throw new GrantExchangeException(INVALID_RESPONSE);
         }

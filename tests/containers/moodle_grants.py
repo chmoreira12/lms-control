@@ -68,7 +68,9 @@ def main():
     assert redeem(code, secrets.token_urlsafe(32))[0] == 403
     status, result = redeem(code, verifier)
     assert status == 200 and result["scope"] == "system" and result["userid"] > 0
-    assert set(result) == {"userid", "scope"}
+    assert set(result) == {"userid", "scope", "handle", "expires_at"}
+    assert re.fullmatch(r"[a-f0-9]{64}", result["handle"])
+    assert int(time.time()) < result["expires_at"] <= int(time.time()) + 900
     assert redeem(code, verifier)[0] == 403
     print("Grant: authentication, PKCE and single use verified")
 

@@ -35,8 +35,11 @@ class MoodleGrantClientTest {
 
     @Test
     void sendsOnlyFixedBackchannelRequest() {
-        respond(200, "{\"userid\":42,\"scope\":\"category\"}");
-        assertThat(client().redeem(CODE, VERIFIER)).isEqualTo(new RedeemedActor(42, RedeemedActor.Scope.CATEGORY));
+        var expiry = java.time.Instant.now().plusSeconds(600).truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        String handle = "c".repeat(64);
+        respond(200, "{\"userid\":42,\"scope\":\"category\",\"handle\":\"" + handle
+                + "\",\"expires_at\":" + expiry.getEpochSecond() + "}");
+        assertThat(client().redeem(CODE, VERIFIER)).isEqualTo(new RedeemedActor(42, RedeemedActor.Scope.CATEGORY, handle, expiry));
         assertThat(received.get()).contains("POST", SECRET, "code=" + CODE, "verifier=" + VERIFIER)
                 .doesNotContain("Cookie=", "query=");
         assertThat(calls.get()).isEqualTo(1);

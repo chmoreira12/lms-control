@@ -49,7 +49,7 @@ class LoginTransactionServiceTest {
     @Test void bindsStateAndBrowserAndConsumesOnce() throws Exception {
         var service = service(now, (code, verifier) -> {
             calls.incrementAndGet();
-            return new RedeemedActor(1, RedeemedActor.Scope.SYSTEM);
+            return new RedeemedActor(1, RedeemedActor.Scope.SYSTEM, "b".repeat(64), now.plusSeconds(900));
         });
         var pending = service.begin();
         var verifier = jdbc.queryForObject("SELECT verifier FROM login_transaction", String.class);
@@ -69,7 +69,7 @@ class LoginTransactionServiceTest {
     }
 
     @Test void expiredTransactionNeverCallsMoodle() {
-        GrantRedeemer redeemer = (c, v) -> { calls.incrementAndGet(); return new RedeemedActor(1, RedeemedActor.Scope.SYSTEM); };
+        GrantRedeemer redeemer = (c, v) -> { calls.incrementAndGet(); return new RedeemedActor(1, RedeemedActor.Scope.SYSTEM, "b".repeat(64), now.plusSeconds(900)); };
         var pending = service(now, redeemer).begin();
         var later = service(now.plus(LoginTransactionService.TTL), redeemer);
         assertThatThrownBy(() -> later.complete(pending.state(), pending.browserBinding(), CODE))
@@ -80,7 +80,7 @@ class LoginTransactionServiceTest {
     @Test void concurrentCallbacksOnlyOneReachesMoodle() throws Exception {
         var service = service(now, (c, v) -> {
             calls.incrementAndGet();
-            return new RedeemedActor(1, RedeemedActor.Scope.CATEGORY);
+            return new RedeemedActor(1, RedeemedActor.Scope.CATEGORY, "b".repeat(64), now.plusSeconds(900));
         });
         var pending = service.begin();
         try (var pool = Executors.newFixedThreadPool(2)) {
