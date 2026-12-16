@@ -27,3 +27,12 @@ Append chronological entries after significant milestones; preserve prior entrie
 - 6ce1f2efe179975b5cda3769255f0395b6d54e1c: Kafka KRaft broker, internal/host listeners, readiness check, explicit idempotent creation of draft topics and DLTs.
 - Evidence: GitHub commits confirmed; Docker/Podman unavailable, so no runtime checks executed. See local infrastructure guide.
 - Next: supported Moodle selection, Moodle DB/container, synthetic fixtures and Docker-capable validation. Phase 02 remains incomplete.
+
+## 2026-12-16 — Phase 02: Moodle lab and validation workflow
+- 4314961380b3a829db05979be51774b0d8ac506b: fix Compose interpolation by moving topic creation to mounted shell script.
+- b1b132a6a8066b5c56cc0b7fdd1c60a3a4a1a3b2: Moodle 4.5.17/PHP 8.3/PostgreSQL lab, private network and explicit CLI install.
+- 945da414cf876756eee6f554ea628080772eba5d: synthetic fixture script.
+- e39e1929edc098afa6082aaec0044acbf0c11e05: align manual enrollment role checks with Moodle source and check per-course counts.
+- c0f909b915c522362e0b0fb7c7600fc51f3099c9: infrastructure CI and smoke tests.
+- Evidence: GitHub commits confirmed, official Moodle requirements/tag/CLI/manual enrollment source inspected; Docker unavailable locally; no run returned when queried for CI commit. No runtime pass claimed.
+- Next: obtain Docker-capable CI evidence, correct failures and close phase 02 only when validated, then bootstrap academic-service.

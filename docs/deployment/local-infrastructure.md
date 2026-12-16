@@ -1,34 +1,61 @@
-# Local infrastructure — phase 02 (partial)
+# Local infrastructure — phase 02
 
-The Compose file currently provisions four PostgreSQL 17.6 containers and a Kafka 4.0.0 single-node KRaft broker with a topic initialization job. Moodle and applications are not yet included. Pins follow the Payment Engine baseline; verify patch/security compatibility before any deployment. This is a local development configuration, not a production deployment.
+## Versions and scope
+Moodle v4.5.17 (LTS, security-only support through 4 October 2027), upstream source tag, MoodleHQ PHP Apache 8.3 minor tag and PostgreSQL 17.6. Moodle 4.5 supports PHP 8.3 and PostgreSQL >=13, and requires max_input_vars >=5000. The Moodle selection is for this disposable lab, not a claim about an institutional target. PHP image tag is not immutable; pin a verified digest before reproducible release builds. PostgreSQL and Kafka baseline follow Payment Engine. No production security validation yet.
+
+References: https://moodledev.io/general/releases ; https://moodledev.io/general/releases/4.5 ; https://github.com/moodle/moodle/releases/tag/v4.5.17 ; https://hub.docker.com/r/moodlehq/moodle-php-apache
 
 ## Setup
-Prerequisites: Docker Engine and Compose v2. Copy the example and fill in unique random nonempty passwords for each service in the ignored .env file. Never commit that file.
+Docker Engine, Compose v2, Python 3 for smoke tests. Copy the environment template, set all seven unique nonempty passwords (admin and fixture must meet Moodle password policy). Use shell-safe values if sourcing .env. Never commit .env or use real data. These commands are for an isolated disposable local lab.
 
 ```sh
 cp .env.example .env
-# Edit .env to set all four passwords before continuing.
+# Edit .env and set all passwords.
+chmod 600 .env
 docker compose config --quiet
-docker compose up -d
-docker compose ps -a
-docker compose logs kafka-init
-docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --list
+docker compose up -d --wait --wait-timeout 240 identity-db academic-db batch-db audit-db moodle-db kafka
+docker compose run --rm --no-deps kafka-init
+docker compose up -d --build moodle
+# Install once, against a fresh empty Moodle DB:
+docker compose exec -T -u www-data moodle sh /opt/lms/install.sh
+docker compose exec -T -u www-data moodle php /opt/lms/seed.php
+docker compose exec -T -u www-data moodle php /opt/lms/seed.php --verify
 ```
 
-Expected: four healthy PostgreSQL containers, healthy broker, kafka-init exits 0 and the six explicit topics exist. These are expected results, not observed results.
+Open http://localhost:18080. Admin username admin (password from MOODLE_ADMIN_PASSWORD); fixture accounts use MOODLE_FIXTURE_PASSWORD: lab_manager_001 (system), lab_manager_002 (category 1), lab_manager_003 (category 2), lab_teacher_001 through 010, lab_student_001 through 100. Real Moodle login, not a mocked frontend. Installation is deliberately explicit; do not rerun install_database on an existing DB. No automatic REST service setup or cron yet. The canonical URL is localhost:18080; future container API routing is a phase 04 integration concern.
 
-| Database service | Host port | Database |
+## Fixture data
+The CLI-only seed is guarded to the local configuration/site. It uses Moodle APIs for writes and Moodle's internal DML to look up/verify records, never external SQL. Creates 5 root categories, 10 subcategories, 20 courses, 100 students, 10 teachers, 3 managers and 300 student plus 20 teacher enrollments. Includes scheduled, ongoing, ended and hidden/open-ended courses based on first seed time; no fixed institutional dates. System/category manager assignments are not necessarily course enrollments. Existing matching users/courses are reused, not overwritten; rerun only on disposable lab. Verification tests expected identities and enrollment roles/counts, not a complete institutional permissions model.
+
+## Endpoints
+| Component | Host | Internal |
 |---|---|---|
-| identity-db | 15433 | lms_identity |
-| academic-db | 15434 | lms_academic |
-| batch-db | 15435 | lms_batch |
-| audit-db | 15436 | lms_audit |
+| Moodle | localhost:18080 | moodle:80 |
+| Moodle DB | not published | moodle-db:5432 (private network) |
+| Identity DB | 127.0.0.1:15433 | identity-db:5432 |
+| Academic DB | 127.0.0.1:15434 | academic-db:5432 |
+| Batch DB | 127.0.0.1:15435 | batch-db:5432 |
+| Audit DB | 127.0.0.1:15436 | audit-db:5432 |
+| Kafka | localhost:19092 | kafka:29092 |
 
-Host endpoints bind only to 127.0.0.1. From containers, use service DNS and port 5432. Kafka host endpoint localhost:19092; internal endpoint kafka:29092. Kafka local PLAINTEXT and replication factor 1 are not production settings. Topics follow the draft event contracts; DLT provisioning does not implement retry/recovery.
+Moodle DB is isolated on an internal network; service DBs use different credentials and volumes. Service network isolation will be refined when Java services are added. All host ports are loopback only. Kafka PLAINTEXT, single broker and replication factor 1 are local-only; DLT provisioning does not implement retry.
 
-Stop without removing volumes: `docker compose down`. Only for intentional deletion of disposable local data, `docker compose down -v` destroys database and Kafka volumes.
+## Smoke validation
+```sh
+docker compose ps -a
+# Rerun to exercise fixture reuse.
+docker compose exec -T -u www-data moodle php /opt/lms/seed.php
+docker compose exec -T -u www-data moodle php /opt/lms/seed.php --verify
+# With shell-safe .env values:
+set -a
+. ./.env
+set +a
+python3 tests/containers/smoke.py
+```
+
+GitHub Actions Infrastructure CI creates disposable passwords, validates Compose/script syntax, starts databases/Kafka, provisions topics, builds Moodle, runs installer, seeds twice, checks fixtures, verifies six Kafka topics and logs in as system manager, category manager and student. Run manually from Actions if no push run is triggered. It cleans up the disposable volumes. Actual success requires a completed green run; no run observed at this checkpoint. Docker/Podman unavailable in authoring environment.
+
+Stop: `docker compose down`. To intentionally reset ONLY disposable local data, `docker compose down -v` destroys all lab volumes.
 
 ## Study by commit
-- Database: container isolation, separate credentials, Database per Service, persistent volumes and health checks.
-- Kafka: KRaft, internal versus host listeners, explicit topic provisioning, partitions, local replication and DLT preparation.
-- Next: Moodle setup and fixtures, then container validation. Docker/Podman not available in the authoring environment; all runtime checks are pending.
+Database per Service and environment isolation; KRaft and topic provisioning; Moodle CLI and runtime configuration; Moodle category/course/user/enrollment APIs, scoped roles and fixture reuse; container-level CI and HTTP session smoke tests. See milestone history for commit references.
