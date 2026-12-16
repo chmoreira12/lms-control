@@ -59,3 +59,11 @@ Append chronological entries after significant milestones; preserve prior entrie
 - 88fa7a5582afeb215aac2df3e8c96fece69bccad: correct a Dockerfile replacement-string syntax defect detected during review.
 - Corrected infra 49823434854 and live 49823434750 in progress; backend 49823395203 in progress (same Java changes). Intermediate infra/live runs are superseded. No corrected runtime acceptance yet.
 - Next: inspect the corrected runs, fix if needed, record results, then Identity/Gateway and actor authorization.
+
+## 2026-12-16 — Canonical origin acceptance and Identity/Gateway foundations
+- Corrected infra run 49823434854, backend 49823395203 and live 49823434750 completed success. Live logs: 9/9 contract, 3/3 host, 3/3 container, zero skipped or failed. Initial phase 04 accepted.
+- 6c49ba39f803d2afaa32aa99f8f04fb2f16da52f: Identity Service foundation and owned PostgreSQL connectivity/security tests.
+- 61999bb0a255fc078d282b30cd6ad0b6814a26b1: Spring Cloud 2025.1.2 reactive gateway, restricted health routing/security tests.
+- 7a3370de9a26641de9012b9f59e3297c4b27c8f9: application Compose topology.
+- e2a81f04b90c50856c3d393c7f6760fc6d922b5c: three-service Backend CI and network smoke.
+- Evidence: latest expanded run 49869267301 queued when queried; no new build/runtime acceptance claimed. Actual manager authentication and authorization still pending. Next: validate matrix/network and design Moodle session bridge before protected routes.

@@ -53,9 +53,12 @@ set +a
 python3 tests/containers/smoke.py
 ```
 
-GitHub Actions Infrastructure CI creates disposable passwords, validates Compose/script syntax, starts databases/Kafka, provisions topics, builds Moodle, runs installer, seeds twice, checks fixtures, verifies six Kafka topics and logs in as system manager, category manager and student. Run manually from Actions if no push run is triggered. It cleans up the disposable volumes. Acceptance evidence: [Infrastructure CI run 49819231080](https://github.com/chmoreira12/lms-control/actions/runs/49819231080) completed successfully at commit c0f909b915c522362e0b0fb7c7600fc51f3099c9; all lab-smoke steps passed, including Moodle install, repeated seeding, fixture verification and authenticated sessions. Docker/Podman unavailable in authoring environment; CI provided runtime evidence. The changed canonical-origin configuration is being revalidated by [Infrastructure CI run 49823434854](https://github.com/chmoreira12/lms-control/actions/runs/49823434854).
+GitHub Actions Infrastructure CI creates disposable passwords, validates Compose/script syntax, starts databases/Kafka, provisions topics, builds Moodle, runs installer, seeds twice, checks fixtures, verifies six Kafka topics and logs in as system manager, category manager and student. Run manually from Actions if no push run is triggered. It cleans up the disposable volumes. Acceptance evidence: [Infrastructure CI run 49819231080](https://github.com/chmoreira12/lms-control/actions/runs/49819231080) completed successfully at commit c0f909b915c522362e0b0fb7c7600fc51f3099c9; all lab-smoke steps passed, including Moodle install, repeated seeding, fixture verification and authenticated sessions. Docker/Podman unavailable in authoring environment; CI provided runtime evidence. The changed canonical-origin configuration passed [Infrastructure CI run 49823434854](https://github.com/chmoreira12/lms-control/actions/runs/49823434854).
 
 Stop: `docker compose down`. To intentionally reset ONLY disposable local data, `docker compose down -v` destroys all lab volumes.
+
+## Application services
+The optional Compose overlay starts Academic Service, Identity Service and API Gateway with their owned databases. See [identity and gateway guide](identity-gateway.md); application-network CI validation is pending. Host ports 18081, 18082 and 18083 are loopback-only development bindings.
 
 ## Study by commit
 Database per Service and environment isolation; KRaft and topic provisioning; Moodle CLI and runtime configuration; Moodle category/course/user/enrollment APIs, scoped roles and fixture reuse; container-level CI and HTTP session smoke tests. See milestone history for commit references.
