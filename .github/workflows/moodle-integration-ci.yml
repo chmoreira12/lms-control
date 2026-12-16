@@ -10,6 +10,7 @@ on:
       - 'services/academic-service/**'
       - 'services/identity-service/**'
       - 'tests/containers/issue_identity_grant.py'
+      - 'tests/containers/moodle_browser_flow.py'
       - '.github/workflows/moodle-integration-ci.yml'
   pull_request:
     branches: [main]
@@ -20,6 +21,7 @@ on:
       - 'services/academic-service/**'
       - 'services/identity-service/**'
       - 'tests/containers/issue_identity_grant.py'
+      - 'tests/containers/moodle_browser_flow.py'
       - '.github/workflows/moodle-integration-ci.yml'
   workflow_dispatch:
 
@@ -104,7 +106,7 @@ jobs:
           set +a
           export IDENTITY_MOODLE_LIVE_TEST=true
           cd services/identity-service
-          mvn -B -ntp -Dtest=IdentityMoodleLiveTest test
+          mvn -B -ntp -Dtest=IdentityMoodleLiveTest,IdentityBrowserLiveTest test
       - name: Clean disposable lab
         if: always()
         run: |
