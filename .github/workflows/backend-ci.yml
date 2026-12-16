@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [academic-service]
+        service: [academic-service, identity-service, api-gateway]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -35,7 +35,7 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: services/${{ matrix.service }}/pom.xml
-      - name: Build and test with real PostgreSQL
+      - name: Build and test service
         working-directory: services/${{ matrix.service }}
         run: mvn --batch-mode --no-transfer-progress clean verify
       - name: Upload JaCoCo report
@@ -80,3 +80,51 @@ jobs:
         run: |
           docker rm -f academic-ci academic-db 2>/dev/null || true
           docker network rm lms-backend-ci 2>/dev/null || true
+
+  application-network:
+    name: Verify application network and gateway boundary
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate disposable credentials
+        run: |
+          python3 - <<'PY'
+          import secrets
+          names = ("IDENTITY_DB_PASSWORD", "ACADEMIC_DB_PASSWORD", "BATCH_DB_PASSWORD",
+                   "AUDIT_DB_PASSWORD", "MOODLE_DB_PASSWORD", "MOODLE_ADMIN_PASSWORD",
+                   "MOODLE_FIXTURE_PASSWORD")
+          with open(".env", "w") as dotenv:
+              for name in names:
+                  value = "LabAa1!" + secrets.token_hex(24)
+                  print(f"::add-mask::{value}")
+                  dotenv.write(f"{name}={value}\n")
+          PY
+          chmod 600 .env
+      - name: Build and start application services
+        run: |
+          docker compose -f compose.yaml -f compose.apps.yaml config --quiet
+          docker compose -f compose.yaml -f compose.apps.yaml up -d --build --wait --wait-timeout 240 api-gateway
+      - name: Check readiness and gateway routing
+        run: |
+          set -euo pipefail
+          for port in 18081 18082 18083; do
+            curl --max-time 10 -fsS "http://127.0.0.1:$port/actuator/health/readiness" | grep -q '"status":"UP"'
+          done
+          for service in academic identity; do
+            curl --max-time 10 -fsS "http://127.0.0.1:18083/health/$service" | grep -q '"status":"UP"'
+          done
+          for path in /api/v1/courses /api/v1/auth/session /actuator/env /health/unknown; do
+            test "$(curl --max-time 10 -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:18083$path")" = 403
+          done
+          test "$(curl --max-time 10 -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:18083/health/academic)" = 403
+          test "$(curl --max-time 10 -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18082/api/v1/auth/session)" = 403
+      - name: Container status
+        if: always()
+        run: docker compose -f compose.yaml -f compose.apps.yaml ps -a
+      - name: Clean disposable network
+        if: always()
+        run: |
+          docker compose -f compose.yaml -f compose.apps.yaml down -v --remove-orphans
+          rm -f .env
