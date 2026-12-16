@@ -67,3 +67,9 @@ Append chronological entries after significant milestones; preserve prior entrie
 - 7a3370de9a26641de9012b9f59e3297c4b27c8f9: application Compose topology.
 - e2a81f04b90c50856c3d393c7f6760fc6d922b5c: three-service Backend CI and network smoke.
 - Evidence: latest expanded run 49869267301 queued when queried; no new build/runtime acceptance claimed. Actual manager authentication and authorization still pending. Next: validate matrix/network and design Moodle session bridge before protected routes.
+
+## 2026-12-16 — Identity/Gateway acceptance and Moodle eligibility
+- Backend CI 49869267301 passed all four jobs, including actual Docker application network. Academic, Identity and Gateway foundations accepted; phase 03 remains open.
+- 050188322ae6164689586a423d693e9ec689cf9d: lab bridge threat model, dedicated Moodle capability and session-bound eligibility endpoint.
+- b99dd3c0a418e568f150b1b5b239cf08f633328a: Compose named plugin context and real session/eligibility smoke tests, infrastructure/integration CI paths.
+- New runs 49871586441 and 49871586408 queued when checked. No new plugin acceptance claimed. No central session or business API enabled. Next: validate eligibility, then secure one-time grant/session exchange and revocation.

@@ -1,7 +1,7 @@
 # Identity Service and API Gateway — foundations
 
 ## Scope and decisions
-Java 21 and Spring Boot 4.0.10 remain aligned with Academic Service. Gateway uses Spring Cloud 2025.1.2 BOM and Gateway Server WebFlux, distinct from the servlet MVC resource services. Official compatibility: https://spring.io/blog/2026/01/29/spring-cloud-2025-1-1-aka-oakwood-has-been-released/ ; https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/starter.html . Runtime dependency verification is pending CI. No session issuance, OAuth flow or Moodle plugin implemented yet. Identity uses dedicated PostgreSQL connectivity; defer session Flyway migrations until the actual session bridge contract is defined. No fake credentials or bypass.
+Java 21 and Spring Boot 4.0.10 remain aligned with Academic Service. Gateway uses Spring Cloud 2025.1.2 BOM and Gateway Server WebFlux, distinct from the servlet MVC resource services. Official compatibility: https://spring.io/blog/2026/01/29/spring-cloud-2025-1-1-aka-oakwood-has-been-released/ ; https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/starter.html . Runtime dependency verification passed Backend CI 49869267301. Initial Moodle-side eligibility plugin exists; central session issuance and code exchange are not implemented. See [session bridge guide](../security/moodle-session-bridge.md). Identity uses dedicated PostgreSQL connectivity; defer session Flyway migrations until the actual session bridge contract is defined. No fake credentials or bypass.
 
 | Component | Host | Compose DNS |
 |---|---|---|
@@ -22,7 +22,7 @@ curl -fsS http://127.0.0.1:18083/health/identity
 curl -i http://127.0.0.1:18083/api/v1/auth/session
 ```
 
-Expected: health UP and last request HTTP 403. Not yet observed at checkpoint. Each service is independently buildable with Maven clean verify in its directory, using Java 21 and Docker for PostgreSQL Testcontainers in identity/academic. The gateway tests use local HTTP servers for downstream routing; CI also builds and runs the real three-service Compose topology. Stop the local services without volume deletion using docker compose -f compose.yaml -f compose.apps.yaml down.
+Expected: health UP and last request HTTP 403. Verified by the application-network job of run 49869267301. Each service is independently buildable with Maven clean verify in its directory, using Java 21 and Docker for PostgreSQL Testcontainers in identity/academic. The gateway tests use local HTTP servers for downstream routing; CI also builds and runs the real three-service Compose topology. Stop the local services without volume deletion using docker compose -f compose.yaml -f compose.apps.yaml down.
 
 ## Study by commit
 - 6c49ba3: identity boundary, independent Maven, PostgreSQL, Testcontainers, Actuator and fail-closed servlet security.
@@ -31,4 +31,4 @@ Expected: health UP and last request HTTP 403. Not yet observed at checkpoint. E
 - e2a81f0: parallel backend matrix and integrated container network verification.
 
 ## Evidence and next action
-Read-only Moodle integration passed 49823434750 (15/15). Expanded Backend CI [49869267301](https://github.com/chmoreira12/lms-control/actions/runs/49869267301) queued at checkpoint. Verify all three matrix jobs and application-network smoke before claiming the new foundations accepted. After green, design and implement a secure Moodle-backed actor/session exchange and verify logout, expiration, replay and capability/context restrictions before any administrative route is exposed. Existing SSO and plugin policy for the institutional target remain unknown.
+Read-only Moodle integration passed 49823434750 (15/15). Expanded Backend CI [49869267301](https://github.com/chmoreira12/lms-control/actions/runs/49869267301) completed successfully: all three matrix jobs and integrated application-network smoke passed. Continue the Moodle eligibility plugin and then secure actor/session exchange, verifying logout, expiration, replay and capability/context restrictions before any administrative route is exposed. Existing SSO and plugin policy for the institutional target remain unknown.
