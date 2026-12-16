@@ -1,0 +1,27 @@
+# ADR-0003 — Moodle-backed browser session bridge (lab design)
+
+Status: proposed implementation direction for the disposable Moodle 4.5 lab; not approved for institutional deployment. Existing institutional SSO and plugin policy remain unknown. ADR-0002 is unchanged.
+
+## Decision and boundaries
+Moodle is the identity and authorization authority. Prefer an existing supported institutional OIDC/SAML mechanism if it can meet live session and capability checks. For the isolated lab, introduce local_lmscontrol incrementally. First prove that a real Moodle browser session has an explicitly granted central-access capability at system or category context. No user-supplied identity, raw Moodle cookie transfer, service probe token or password collection by LMS Control. A role archetype supplies only the initial capability default; actual authorization uses Moodle capability evaluation. The site-admin shortcut is disabled for this specific eligibility check unless the capability is explicitly assigned; confirm institutional policy before release.
+
+## Proposed later flow (not implemented)
+1. Browser initiates login at the Gateway/Identity boundary. Identity creates a short-lived transaction, cryptographically random state and PKCE S256 verifier, binds them to an HttpOnly browser cookie and configured client/redirect URI. Store hashes of random transaction/code identifiers where possible.
+2. Redirect only to the configured Moodle origin. Moodle requires real session, explicit consent/POST with Moodle sesskey, and live central-access capability. Issue an opaque one-time grant tied to the initiating challenge, fixed client and redirect URI; no personal data or Moodle token in URLs. Browser returns only code/state, with no-store and no-referrer policy, immediately redirected to a clean URL after exchange.
+3. Identity validates transaction cookie and state before authenticated server-side redemption over TLS (mTLS or scoped service credential, separately provisioned). Moodle atomically consumes the grant, verifies PKCE/client/redirect and rechecks current session and capability. Fail closed on replay, expiration, revoked session or unavailable authority. Never send Moodle session cookie to other services.
+4. Identity establishes a newly rotated opaque session cookie, HttpOnly/Secure/SameSite, stores only a digest of the central session identifier and a server-side revocation handle; bounded lifetime no later than the Moodle session, explicit CSRF protection on writes. No central session issued if live Moodle validation cannot be implemented. Use Moodle-supported session APIs, not direct external SQL.
+5. Gateway/resource services authenticate internal calls; validate central session and current Moodle actor/capability before each protected action, including batch. No trust in incoming actor headers. Recheck target context and operation-specific capability separately; entry eligibility is not global authorization. Logout invalidates central session; revoked/expired Moodle sessions fail closed at next protected action.
+
+## Threat model and acceptance
+| Threat | Required control/test |
+|---|---|
+| Anonymous, student or teacher enters central | Moodle session and capability checks, no role-name shortcut |
+| Manager operates outside category | Moodle target capability check for each operation, inherited context tests |
+| Login CSRF, code injection or replay | POST sesskey, browser transaction binding, state, PKCE, atomic consume, expiry, negative concurrency tests |
+| Open redirect | exact configured client/redirect allowlist, no request-controlled redirect |
+| Stolen token or cookie | TLS, scoped credentials, no raw secret logging, rotation, no-referrer, bounded expiry |
+| Forged identity between services | authenticated service transport, server-derived actor, reject spoofed headers |
+| Logout, revocation or Moodle failure | live revalidation, fail closed, no cached positive authorization |
+| Session fixation / CSRF | new session identifier after exchange, secure cookie and CSRF validation |
+
+The first increment is eligibility only, with no grant, token, session or redirect. All Java administrative paths stay denied. Next implement and test one-time grant persistence and redemption only after verifying Moodle session/revocation APIs. Production SSO decision requires actual target configuration and authorization.
