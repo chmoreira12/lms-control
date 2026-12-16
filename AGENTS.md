@@ -8,7 +8,7 @@
 
 ## Working agreement
 - Communicate with the owner in Portuguese; code, identifiers and Conventional Commit messages in English. UI defaults to Portuguese.
-- Implement coherent, independently reviewable commits by domain or technical milestone; do not squash, rewrite history, force-push or mix unrelated refactoring.
+- Implement coherent, independently reviewable commits by domain or technical milestone; do not squash, rewrite history, force-push or mix unrelated refactoring. The owner will study the project through its Git history: keep each commit focused on one responsibility, include relevant tests in that slice, and document what changed, why, how to validate it and which concepts it demonstrates. Separate infrastructure, security, integration and business-domain changes when practical; avoid artificially splitting a coherent change into one-file commits.
 - Preserve existing work. Inspect branch HEAD and use non-forced updates; reconcile concurrent changes before retry.
 - Use the owner-approved microservices/Kafka architecture in ADR-0002, with four services, Gateway, Java 21/Spring Boot, Angular, service-owned PostgreSQL and Moodle APIs. Follow docs/architecture/technology-stack.md; validate version compatibility at bootstrap. ADR-0001 is superseded.
 - Implement validation, authorization, failure handling, tests and documentation alongside each feature. Prefer vertical slices. Keep service databases private, version event/API contracts, use outbox and idempotent consumers for durable events; do not blindly retry Moodle mutations. Keep the global Moodle load bounded.

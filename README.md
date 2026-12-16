@@ -24,7 +24,7 @@ No direct writes to the Moodle database. All integration development starts agai
 
 ## Development status
 
-Planning only. No runnable application or tested Moodle integration yet.
+Phase 02 in progress: service database and Kafka Compose configuration committed; no container runtime verification, Moodle installation or runnable application yet. See [local infrastructure guide](docs/deployment/local-infrastructure.md).
 
 ## Continue development in a new conversation
 

@@ -20,3 +20,10 @@ Append chronological entries after significant milestones; preserve prior entrie
 - ADR-0002 supersedes ADR-0001 topology. Four services and API Gateway, service-owned operational databases, synchronous REST and durable Kafka batch/audit flows.
 - Stack reference verified from Payment Engine at 0d47796ad7196c71415864f9fe419ac491916c12 (Maven POM, Angular package.json, Compose). Additional compatibility remains unverified.
 - Updated architecture, security, roadmap, handoff and checkpoint; draft event contracts added. No code or runtime tests. Phase 02 remains next.
+
+## 2026-12-16 — Phase 02: PostgreSQL and Kafka configuration (partial)
+- Owner reaffirmed focused domain commits for later study.
+- 471b9ab867b2392d2ad77cd579fd11abe23a9a9e: isolated service databases, private credentials via environment, loopback host ports, named volumes and health checks.
+- 6ce1f2efe179975b5cda3769255f0395b6d54e1c: Kafka KRaft broker, internal/host listeners, readiness check, explicit idempotent creation of draft topics and DLTs.
+- Evidence: GitHub commits confirmed; Docker/Podman unavailable, so no runtime checks executed. See local infrastructure guide.
+- Next: supported Moodle selection, Moodle DB/container, synthetic fixtures and Docker-capable validation. Phase 02 remains incomplete.
