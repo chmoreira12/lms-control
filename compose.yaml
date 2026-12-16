@@ -99,12 +99,9 @@ services:
     depends_on:
       kafka:
         condition: service_healthy
-    entrypoint: ["/bin/sh", "-ec"]
-    command:
-      - |
-        for topic in lms.batch.item-requested.v1 lms.batch.item-outcome.v1 lms.audit.operation.v1 lms.batch.item-requested.v1.dlt lms.batch.item-outcome.v1.dlt lms.audit.operation.v1.dlt; do
-          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic "$topic" --partitions 3 --replication-factor 1
-        done
+    volumes:
+      - ./infrastructure/kafka/create-topics.sh:/opt/lms/create-topics.sh:ro
+    entrypoint: ["/bin/sh", "/opt/lms/create-topics.sh"]
     restart: "no"
 
 volumes:
