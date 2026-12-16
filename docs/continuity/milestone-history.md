@@ -80,3 +80,10 @@ Append chronological entries after significant milestones; preserve prior entrie
 - 3f2eecc97066c415ea7d4dea5a6d5b17becfdfdb: optional secret, Compose and live security tests (including concurrent redemption, logout and expiry).
 - New 49873056973/49873056840 queued at checkpoint. No runtime grant evidence yet. No central session, Java callback or business route enabled.
 - Next: validate final CI, then Java backchannel and browser transaction/state; ongoing revalidation and institutional SSO unresolved.
+
+## 2026-12-16 — Grant acceptance and Java identity exchange
+- Infrastructure CI 49873056973 and Moodle Integration CI 49873056840 passed on 3f2eecc; logs confirm PKCE, single use, concurrent single winner, logout and expiry.
+- 4d11c560b47d3644c131fac8cdba70d924244cf9: Java backchannel adapter and HTTP contract tests.
+- dd095199cad2ecf99e3d3b9183ae2a9c3872e4a2: owned PostgreSQL transaction migration and state/binding/PKCE atomic consume with tests.
+- ae6a897fa2660f83b6ace505f8d9b6ed06bcc9b0: actual Moodle grant redemption driven by Java transactions, opt-in live test and CI.
+- New runs 49875212664/49875212399/49875212372 queued; no new pass claimed. No HTTP callback or central session. Next: verify CI, then browser flow and ongoing revocation checks.

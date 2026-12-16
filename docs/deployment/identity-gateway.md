@@ -1,7 +1,7 @@
 # Identity Service and API Gateway — foundations
 
 ## Scope and decisions
-Java 21 and Spring Boot 4.0.10 remain aligned with Academic Service. Gateway uses Spring Cloud 2025.1.2 BOM and Gateway Server WebFlux, distinct from the servlet MVC resource services. Official compatibility: https://spring.io/blog/2026/01/29/spring-cloud-2025-1-1-aka-oakwood-has-been-released/ ; https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/starter.html . Runtime dependency verification passed Backend CI 49869267301. Initial Moodle-side eligibility plugin exists; central session issuance and code exchange are not implemented. See [session bridge guide](../security/moodle-session-bridge.md). Identity uses dedicated PostgreSQL connectivity; defer session Flyway migrations until the actual session bridge contract is defined. No fake credentials or bypass.
+Java 21 and Spring Boot 4.0.10 remain aligned with Academic Service. Gateway uses Spring Cloud 2025.1.2 BOM and Gateway Server WebFlux, distinct from the servlet MVC resource services. Official compatibility: https://spring.io/blog/2026/01/29/spring-cloud-2025-1-1-aka-oakwood-has-been-released/ ; https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/starter.html . Runtime dependency verification passed Backend CI 49869267301. Moodle-side eligibility and one-time grants are validated; Java grant exchange and pending login transaction persistence are implemented, awaiting CI. Central session issuance and browser HTTP flow are not implemented. See [session bridge guide](../security/moodle-session-bridge.md). Identity uses dedicated PostgreSQL connectivity; Flyway V1 creates only pending login transactions; central session schema remains deferred. No fake credentials or bypass.
 
 | Component | Host | Compose DNS |
 |---|---|---|
@@ -32,3 +32,5 @@ Expected: health UP and last request HTTP 403. Verified by the application-netwo
 
 ## Evidence and next action
 Read-only Moodle integration passed 49823434750 (15/15). Expanded Backend CI [49869267301](https://github.com/chmoreira12/lms-control/actions/runs/49869267301) completed successfully: all three matrix jobs and integrated application-network smoke passed. Continue the Moodle eligibility plugin and then secure actor/session exchange, verifying logout, expiration, replay and capability/context restrictions before any administrative route is exposed. Existing SSO and plugin policy for the institutional target remain unknown.
+
+See [Java identity exchange](../security/identity-exchange.md) for the new internal orchestration and validation commands.

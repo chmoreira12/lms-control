@@ -27,10 +27,10 @@ unset LMS_BRIDGE_SECRET
 Fresh installs use the existing install and seed steps. To disable, clear the optional secret in .env and recreate Moodle. Do not delete volumes. The Python test uses real Moodle logins; tests invalid secret, verifier, sesskey, actor spoofing, scope, replay, simultaneous redemption, logout with another same-user session still present, and 60-second expiry. No secret or code output expected. The CI generates and masks disposable secret. Moodle Integration CI runs normal read-only regression with grant endpoints disabled.
 
 ## Remaining work
-- Verify new grant and regression CI; validate upgrade path separately if necessary.
-- Identity Service: server-owned browser transaction and state/PKCE, exact configured callback/redirect, authenticated backchannel Java adapter, and tests. Do not treat this JSON issue endpoint as complete interactive authorization. No sessions until full browser binding and live revalidation protocol are tested.
+- Grant and regression CI passed; validate existing-lab upgrade path separately (fresh install does not prove upgrade).
+- Identity Service: internal server-owned transaction/state/PKCE and backchannel adapter committed; see identity-exchange.md. Actual browser cookie/callback/redirect still pending. Do not treat this JSON issue endpoint as complete interactive authorization. No sessions until full browser binding and live revalidation protocol are tested.
 - Session-handle persistence/revocation, authenticated internal transport, CSRF and secure cookie rotation, operation-specific context tests; production TLS, auth hooks/SSO integration, scheduled deletion/privacy provider, rate limits, audit and credential rotation.
 - Existing category scanning and lock backend behavior require load and multi-replica verification; no production security claim.
 
 ## Evidence
-Previous eligibility passed Infrastructure CI 49871586441 and Moodle Integration CI 49871586408. New [Infrastructure CI](https://github.com/chmoreira12/lms-control/actions/runs/49873056973) and [Moodle Integration CI](https://github.com/chmoreira12/lms-control/actions/runs/49873056840) queued when queried. No new grant test pass claimed. 
+Previous eligibility passed Infrastructure CI 49871586441 and Moodle Integration CI 49871586408. New [Infrastructure CI](https://github.com/chmoreira12/lms-control/actions/runs/49873056973) and [Moodle Integration CI](https://github.com/chmoreira12/lms-control/actions/runs/49873056840) completed successfully; logs confirm PKCE, single use, exactly one concurrent success, originating-session logout and expiry. New Java exchange CI pending. 
