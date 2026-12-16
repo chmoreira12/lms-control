@@ -38,6 +38,7 @@ management:
 lms:
   bridge:
     enabled: ${LMS_BRIDGE_ENABLED:false}
+    browser-enabled: ${LMS_BROWSER_ENABLED:false}
     origin: ${LMS_BRIDGE_ORIGIN:http://moodle.test:18080}
     secret: ${LMS_BRIDGE_SECRET:}
     connect-timeout: 3s

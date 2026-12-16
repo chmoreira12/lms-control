@@ -22,12 +22,19 @@ public class ApiSecurityConfiguration {
     }
 
     @Bean
-    SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
+    SecurityFilterChain apiSecurity(HttpSecurity http,
+            @org.springframework.beans.factory.annotation.Value("${lms.bridge.enabled:false}") boolean bridge,
+            @org.springframework.beans.factory.annotation.Value("${lms.bridge.browser-enabled:false}") boolean browser) throws Exception {
         return http
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/actuator/health",
-                                "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
-                        .anyRequest().denyAll())
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(HttpMethod.GET, "/actuator/health",
+                            "/actuator/health/liveness", "/actuator/health/readiness").permitAll();
+                    if (bridge && browser) {
+                        auth.requestMatchers(HttpMethod.GET, "/auth/lab/start", "/auth/lab/callback",
+                                "/auth/lab/verified", "/auth/lab/denied").permitAll();
+                    }
+                    auth.anyRequest().denyAll();
+                })
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
