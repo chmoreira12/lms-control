@@ -44,6 +44,9 @@ jobs:
                   value = "LabAa1!" + secrets.token_hex(24)
                   print(f"::add-mask::{value}")
                   dotenv.write(f"{name}={value}\n")
+              bridge = secrets.token_hex(32)
+              print(f"::add-mask::{bridge}")
+              dotenv.write(f"LMS_BRIDGE_SECRET={bridge}\n")
           PY
           chmod 600 .env
       - name: Validate Compose and script syntax
@@ -78,6 +81,12 @@ jobs:
           . ./.env
           set +a
           python3 tests/containers/moodle_eligibility.py
+      - name: Verify one-time grants, PKCE, concurrency and expiry
+        run: |
+          set -a
+          . ./.env
+          set +a
+          python3 tests/containers/moodle_grants.py
       - name: Container status
         if: always()
         run: docker compose ps -a
