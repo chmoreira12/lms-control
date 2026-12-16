@@ -100,3 +100,11 @@ Append chronological entries after significant milestones; preserve prior entrie
 - Backend 49877569605 failed Gateway Docker build (Ubuntu security mirror index size mismatch during apt-get update, exit 100), not Maven tests. Academic/Identity jobs passed, Gateway tests passed, application-network skipped.
 - 4fae55c3bee46f6af9a7df4cc64dd0d44e920dcb: bounded APT update/install retries across the three Java Dockerfiles with strict index update and existing integrity verification retained.
 - New backend 49880209352 in progress and live 49880209404 queued at checkpoint. No new acceptance claimed. Browser flow deferred until complete backend regression passes.
+
+## 2026-12-16 — Container recovery accepted; signed lab browser flow
+- Backend CI 49880209352 and Moodle Integration CI 49880209404 passed on 4fae55c, including all three Java builds, container images and integrated application network. Infrastructure CI 49877674401 already passed live handle revocation.
+- 178b623f33bdc64669291fbd9a93595db275901a: Moodle signature verification and explicit consent.
+- 6bc7eff40f6b92594ec8e3ca4bc992de1b1eec0c: Identity signed start, fixed callback, binding cookie and live revalidation, opt-in GET routes.
+- 46b05c4a9ccf49fddafad558fac23d180035d104: actual HTTP protocol test and CI.
+- 26d7c0ade552ff96d2ffbe72ba581610a1432423: stale cookie replay and logout before callback.
+- New runs 49933049338/49933049610/49933049418 queued at checkpoint. No new pass claimed. No central session/Gateway auth routing/business API. Next: verify CI then central session security and actual browser verification; institutional SSO remains unresolved.
