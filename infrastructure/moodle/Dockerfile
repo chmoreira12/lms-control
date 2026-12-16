@@ -11,5 +11,6 @@ RUN git clone --depth 1 --branch v4.5.17 https://github.com/moodle/moodle.git /t
 
 COPY config.php /var/www/html/config.php
 COPY install.sh /opt/lms/install.sh
+COPY seed.php /opt/lms/seed.php
 COPY local.ini /usr/local/etc/php/conf.d/99-lms-control.ini
 WORKDIR /var/www/html
