@@ -1,0 +1,82 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'services/**'
+      - 'compose.apps.yaml'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'services/**'
+      - 'compose.apps.yaml'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [academic-service]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: services/${{ matrix.service }}/pom.xml
+      - name: Build and test with real PostgreSQL
+        working-directory: services/${{ matrix.service }}
+        run: mvn --batch-mode --no-transfer-progress clean verify
+      - name: Upload JaCoCo report
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-${{ matrix.service }}
+          path: services/${{ matrix.service }}/target/site/jacoco/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Build service container
+        run: docker build -t lms-${{ matrix.service }}:ci services/${{ matrix.service }}
+      - name: Validate packaged Academic Service readiness
+        if: matrix.service == 'academic-service'
+        shell: bash
+        run: |
+          set -euo pipefail
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          docker network create lms-backend-ci
+          docker run -d --name academic-db --network lms-backend-ci \
+            -e POSTGRES_DB=lms_academic -e POSTGRES_USER=academic_app \
+            -e POSTGRES_PASSWORD="$password" postgres:17.6
+          ready=0
+          for attempt in {1..30}; do
+            if docker exec academic-db pg_isready -U academic_app -d lms_academic; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" -eq 1
+          docker run -d --name academic-ci --network lms-backend-ci \
+            -e DB_URL=jdbc:postgresql://academic-db:5432/lms_academic \
+            -e ACADEMIC_DB_PASSWORD="$password" -p 127.0.0.1:18081:18081 \
+            lms-academic-service:ci
+          ready=0
+          for attempt in {1..60}; do
+            if curl -fsS http://127.0.0.1:18081/actuator/health/readiness; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" -eq 1
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18081/api/v1/courses)" = 403
+      - name: Cleanup container smoke test
+        if: always() && matrix.service == 'academic-service'
+        run: |
+          docker rm -f academic-ci academic-db 2>/dev/null || true
+          docker network rm lms-backend-ci 2>/dev/null || true
