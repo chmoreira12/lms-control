@@ -34,3 +34,11 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+
+lms:
+  bridge:
+    enabled: ${LMS_BRIDGE_ENABLED:false}
+    origin: ${LMS_BRIDGE_ORIGIN:http://moodle.test:18080}
+    secret: ${LMS_BRIDGE_SECRET:}
+    connect-timeout: 3s
+    read-timeout: 10s

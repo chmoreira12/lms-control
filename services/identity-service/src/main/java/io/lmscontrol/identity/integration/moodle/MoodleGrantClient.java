@@ -1,0 +1,106 @@
+package io.lmscontrol.identity.integration.moodle;
+
+import io.lmscontrol.identity.auth.GrantRedeemer;
+import io.lmscontrol.identity.auth.GrantExchangeException;
+import io.lmscontrol.identity.auth.RedeemedActor;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.time.Duration;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import static io.lmscontrol.identity.auth.GrantExchangeException.Kind.*;
+
+/** Lab bridge adapter: explicit single attempt; no automatic replay of a consumed grant. */
+public final class MoodleGrantClient implements GrantRedeemer {
+    private final RestClient client;
+    private final URI endpoint;
+    private final String secret;
+    private final JsonMapper json = JsonMapper.builder().build();
+
+    public MoodleGrantClient(URI origin, String secret, Duration connectTimeout, Duration readTimeout) {
+        this(origin, secret, connectTimeout, readTimeout, false);
+    }
+
+    MoodleGrantClient(URI origin, String secret, Duration connectTimeout, Duration readTimeout, boolean testLoopback) {
+        if (!(testLoopback && "http".equals(origin.getScheme()) && "127.0.0.1".equals(origin.getHost())
+                && origin.getPort() > 0 && origin.getRawUserInfo() == null
+                && origin.getRawQuery() == null && origin.getRawFragment() == null
+                && origin.getPath().isEmpty()) && !URI.create("http://moodle.test:18080").equals(origin)) {
+            throw new IllegalArgumentException("Only the configured disposable Moodle lab origin is supported");
+        }
+        if (secret == null || !secret.matches("[a-f0-9]{64}")) {
+            throw new IllegalArgumentException("Invalid lab bridge configuration");
+        }
+        if (connectTimeout.isZero() || connectTimeout.isNegative()
+                || readTimeout.isZero() || readTimeout.isNegative()) {
+            throw new IllegalArgumentException("Timeouts must be positive");
+        }
+        this.endpoint = origin.resolve("/local/lmscontrol/redeem.php");
+        this.secret = secret;
+        var http = HttpClient.newBuilder().connectTimeout(connectTimeout)
+                .followRedirects(HttpClient.Redirect.NEVER).build();
+        var factory = new JdkClientHttpRequestFactory(http);
+        factory.setReadTimeout(readTimeout);
+        this.client = RestClient.builder().requestFactory(factory).build();
+    }
+
+    @Override
+    public RedeemedActor redeem(String code, String verifier) {
+        if (code == null || !code.matches("[a-f0-9]{64}") || verifier == null
+                || !verifier.matches("[A-Za-z0-9._~-]{43,128}")) {
+            throw new GrantExchangeException(INVALID_GRANT);
+        }
+        var form = new LinkedMultiValueMap<String, String>();
+        form.add("code", code);
+        form.add("verifier", verifier);
+        String body;
+        try {
+            body = client.post().uri(endpoint)
+                    .header("X-LMS-Bridge-Secret", secret)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .body(form)
+                    .retrieve()
+                    .onStatus(status -> !status.is2xxSuccessful(), (request, response) -> {
+                        throw new GrantExchangeException(switch (response.getStatusCode().value()) {
+                            case 401 -> SERVICE_DENIED;
+                            case 403 -> INVALID_GRANT;
+                            default -> UNAVAILABLE;
+                        });
+                    })
+                    .body(String.class);
+        } catch (GrantExchangeException ex) {
+            throw ex;
+        } catch (RestClientException ex) {
+            throw new GrantExchangeException(UNAVAILABLE);
+        }
+        return parseActor(body);
+    }
+
+    private RedeemedActor parseActor(String body) {
+        try {
+            JsonNode node = json.readTree(body);
+            if (node == null || !node.isObject() || node.size() != 2
+                    || !node.path("userid").isIntegralNumber()
+                    || !node.path("userid").canConvertToLong()
+                    || !node.path("scope").isTextual()) {
+                throw new GrantExchangeException(INVALID_RESPONSE);
+            }
+            long id = node.path("userid").asLong();
+            var scope = switch (node.path("scope").asText()) {
+                case "system" -> RedeemedActor.Scope.SYSTEM;
+                case "category" -> RedeemedActor.Scope.CATEGORY;
+                default -> throw new GrantExchangeException(INVALID_RESPONSE);
+            };
+            return new RedeemedActor(id, scope);
+        } catch (RuntimeException ex) {
+            throw new GrantExchangeException(INVALID_RESPONSE);
+        }
+    }
+}
