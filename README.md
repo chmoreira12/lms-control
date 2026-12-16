@@ -24,7 +24,7 @@ No direct writes to the Moodle database. All integration development starts agai
 
 ## Development status
 
-Phase 02 validated by [Infrastructure CI](https://github.com/chmoreira12/lms-control/actions/runs/49819231080). Phase 03 in progress: initial Academic Service, PostgreSQL/Flyway, restrictive security, health probes, Docker packaging and Backend CI committed; foundation [Backend CI](https://github.com/chmoreira12/lms-control/actions/runs/49820703017) passed. Phase 04 initial read-only Moodle adapter and restricted laboratory service committed; live verification pending. See [Academic Service guide](docs/deployment/academic-service.md) and [Moodle integration guide](docs/integrations/site-probe.md). No Angular application or administrative API yet. See [local infrastructure guide](docs/deployment/local-infrastructure.md).
+Phase 02 validated by [Infrastructure CI](https://github.com/chmoreira12/lms-control/actions/runs/49819231080). Phase 03 in progress: initial Academic Service, PostgreSQL/Flyway, restrictive security, health probes, Docker packaging and Backend CI committed; foundation [Backend CI](https://github.com/chmoreira12/lms-control/actions/runs/49820703017) passed. Phase 04 initial read-only Moodle adapter and restricted laboratory service committed; host live tests passed; Docker canonical-origin mismatch fixed in configuration, revalidation pending. See [Academic Service guide](docs/deployment/academic-service.md) and [Moodle integration guide](docs/integrations/site-probe.md). No Angular application or administrative API yet. See [local infrastructure guide](docs/deployment/local-infrastructure.md).
 
 ## Continue development in a new conversation
 

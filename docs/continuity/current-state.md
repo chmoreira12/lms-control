@@ -1,7 +1,7 @@
 # Current state — 2026-12-16
 
 ## Checkpoint
-Phases 01 and 02 complete; phase 02 runtime acceptance passed. Phase 03 in progress: Academic Service foundation accepted by Backend CI; phase 04 initial read-only Moodle integration committed and awaiting live CI. No Angular frontend, other Java services, administrative API or authentication plugin yet. No connection to institutional Moodle.
+Phases 01 and 02 complete; phase 02 runtime acceptance passed. Phase 03 in progress: Academic Service foundation accepted by Backend CI; phase 04 initial read-only Moodle integration passed host live tests, but failed container network tests. Canonical-origin correction committed and awaiting revalidation. No Angular frontend, other Java services, administrative API or authentication plugin yet. No connection to institutional Moodle.
 
 ## Completed and committed
 - Planning, four-service/Kafka architecture (ADR-0002), scope, rules, security, stack and draft contracts.
@@ -22,16 +22,20 @@ Phases 01 and 02 complete; phase 02 runtime acceptance passed. Phase 03 in progr
 - 9a07bfafd666f80c700e83bcf104c7afc9c158a4 — Spring RestClient/JDK transport, sanitized failures, opt-in bean, contract tests.
 - 3b587400786ec21a1067816150c0a5c81f4492ef — live Moodle tests from host/container, invalid token and allowlist checks, integration workflow.
 
-Last implementation: 3b587400786ec21a1067816150c0a5c81f4492ef. Verify main HEAD when resuming.
+- 2e14044aa9f4ef975cbfb85cadb4a3d5a1852b9c — canonical moodle.test:18080 origin, host DNS entry in CI, Compose alias, aligned PHP config, CLI guards and Java/test URLs.
+- 88fa7a5582afeb215aac2df3e8c96fece69bccad — fix Apache Dockerfile syntax caused by replacement-string interpolation in previous commit; preserve history.
+
+Last implementation: 88fa7a5582afeb215aac2df3e8c96fece69bccad. Verify main HEAD when resuming.
 
 ## Validation
 - Infrastructure CI [run 49819231080](https://github.com/chmoreira12/lms-control/actions/runs/49819231080), commit c0f909b915c522362e0b0fb7c7600fc51f3099c9: completed success; all job steps verified, including PostgreSQL/Kafka start, topics, Moodle installation, repeated fixture seeding and authenticated sessions. Phase 02 accepted.
 - Backend CI [run 49820703017](https://github.com/chmoreira12/lms-control/actions/runs/49820703017), commit 68b0fe635079bcfd73a45053fe891cd7d8ec5345: completed success; all job steps verified (Maven tests, actual PostgreSQL, JaCoCo, container build and readiness/denied route). Academic foundation accepted; phase 03 as a whole remains open.
-- New Backend CI run 49821817599 and Moodle Integration CI [run 49821817701](https://github.com/chmoreira12/lms-control/actions/runs/49821817701) queued at checkpoint; Infrastructure CI rerun 49821565199 in progress. No updated build or live API pass claimed. CI is the validation runner.
+- Infrastructure CI 49821565199 and Backend CI 49821817599 completed success. Moodle Integration CI 49821817701 completed failure: 9/9 contract tests and 3/3 host live tests passed; 0/3 container live tests passed (HTTP 303 / HTTP_FAILURE). Canonical origin mismatch is the diagnosed hypothesis; fix pending verification.
+- New [Infrastructure CI 49823434854](https://github.com/chmoreira12/lms-control/actions/runs/49823434854) and [Moodle Integration CI 49823434750](https://github.com/chmoreira12/lms-control/actions/runs/49823434750) run on 88fa7a5; [Backend CI 49823395203](https://github.com/chmoreira12/lms-control/actions/runs/49823395203) runs on 2e14044 (same Java changes). All in progress when checked. Earlier runs 49823395463 and 49823395298 on the intermediate commit contain a Dockerfile syntax defect and are superseded. No corrected runtime pass claimed.
 - Commands: see docs/deployment/academic-service.md and docs/deployment/local-infrastructure.md.
 
 ## Next action
-1. Inspect current HEAD and new CI runs 49821817701 (live), 49821817599 (backend), 49821565199 (infra); fix any failures by domain and record evidence. Verify both host and container live tests actually run, not skipped.
+1. Inspect main HEAD and corrected runs 49823434750 (live), 49823434854 (infra), 49823395203 (backend). Confirm 9 contract + 3 host + 3 container tests run and pass, and infrastructure login/fixtures pass. Fix remaining failures by domain and record evidence; do not relax redirect security.
 2. Phase 03 remains open: standardize API errors/OpenAPI when protected endpoints exist; verify compatible Spring Cloud release train and bootstrap Identity/Gateway; other services follow relevant vertical slices.
 3. Phase 04 initial read-only contract is committed; once green, document verified lab contract and proceed to phase 05 actor/session security before exposing academic operations. Do not expand technical probe credentials to administrative functions. Validate context, session revocation and service auth.
  
@@ -39,7 +43,7 @@ Last implementation: 3b587400786ec21a1067816150c0a5c81f4492ef. Verify main HEAD 
 - Actual target Moodle version, SSO/authentication, permissions, plugin policy, API allowlist, custom fields/roles and identity matching unknown.
 - Local Moodle 4.5.17 validated for lab only; PHP image minor tag is not digest-pinned. Validate patches, target version and deployment security before deployment. Cron not yet configured; fixture dates are relative to first seeding.
 - Year filter and role counting semantics provisional. Hosting, privacy retention, service authentication, event schemas, staged input access and global Moodle request limit pending.
-- Local Moodle canonical URL is http://localhost:18080; service-container routing is included in the pending live integration CI.
+- Local Moodle canonical URL is now http://moodle.test:18080. Host users need a hosts entry; Docker uses the alias and same port. The revised routing is pending live integration CI.
 - Public repository: no internal data or deployment details; private visibility recommended before institutional-specific work.
 
 ## Continuity resources

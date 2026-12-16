@@ -52,3 +52,10 @@ Append chronological entries after significant milestones; preserve prior entrie
 - 3b587400786ec21a1067816150c0a5c81f4492ef: live Moodle Integration CI host/container tests.
 - New CI runs queued/in progress at checkpoint: 49821817701, 49821817599, 49821565199. No updated runtime results yet. See docs/integrations/site-probe.md.
 - Next: verify CI; correct failures; proceed with actor/session security and remaining service foundations. No real institutional connection.
+
+## 2026-12-16 — Moodle canonical-origin correction
+- Infra 49821565199 and backend 49821817599 passed. Live 49821817701 failed only in Docker: 9/9 isolated HTTP tests and 3/3 host live tests passed; container tests 0/3, HTTP 303 observed.
+- 2e14044aa9f4ef975cbfb85cadb4a3d5a1852b9c: canonical moodle.test:18080 URL, same Apache/host port, Docker DNS alias and host hosts mapping; align scripts and tests, keep redirect protection.
+- 88fa7a5582afeb215aac2df3e8c96fece69bccad: correct a Dockerfile replacement-string syntax defect detected during review.
+- Corrected infra 49823434854 and live 49823434750 in progress; backend 49823395203 in progress (same Java changes). Intermediate infra/live runs are superseded. No corrected runtime acceptance yet.
+- Next: inspect the corrected runs, fix if needed, record results, then Identity/Gateway and actor authorization.

@@ -22,7 +22,7 @@ docker compose exec -T -u www-data moodle php /opt/lms/seed.php
 docker compose exec -T -u www-data moodle php /opt/lms/seed.php --verify
 ```
 
-Open http://localhost:18080. Admin username admin (password from MOODLE_ADMIN_PASSWORD); fixture accounts use MOODLE_FIXTURE_PASSWORD: lab_manager_001 (system), lab_manager_002 (category 1), lab_manager_003 (category 2), lab_teacher_001 through 010, lab_student_001 through 100. Real Moodle login, not a mocked frontend. Installation is deliberately explicit; do not rerun install_database on an existing DB. No automatic REST service setup or cron yet. The canonical URL is localhost:18080; future container API routing is a phase 04 integration concern.
+Open http://moodle.test:18080. Before running or accessing Moodle on the host, add `127.0.0.1 moodle.test` to the host's hosts file (`/etc/hosts` on Linux/macOS; administrator-editable `C:\Windows\System32\drivers\etc\hosts` on Windows). On Linux, if the entry is not already present, use `echo '127.0.0.1 moodle.test' | sudo tee -a /etc/hosts`. Admin username admin (password from MOODLE_ADMIN_PASSWORD); fixture accounts use MOODLE_FIXTURE_PASSWORD: lab_manager_001 (system), lab_manager_002 (category 1), lab_manager_003 (category 2), lab_teacher_001 through 010, lab_student_001 through 100. Real Moodle login, not a mocked frontend. Installation is deliberately explicit; do not rerun install_database on an existing DB. No automatic REST service setup or cron yet. The canonical URL is http://moodle.test:18080, shared by the host and containers. Apache listens on 18080 in the Moodle container; Compose publishes it only on 127.0.0.1 and provides the moodle.test alias on the default network. The private Moodle database network remains unchanged. Do not use localhost:18080 or moodle:80 for Moodle requests. Existing disposable labs need only rebuild/recreate Moodle (`docker compose up -d --build moodle`); do not reinstall or delete the database.
 
 ## Fixture data
 The CLI-only seed is guarded to the local configuration/site. It uses Moodle APIs for writes and Moodle's internal DML to look up/verify records, never external SQL. Creates 5 root categories, 10 subcategories, 20 courses, 100 students, 10 teachers, 3 managers and 300 student plus 20 teacher enrollments. Includes scheduled, ongoing, ended and hidden/open-ended courses based on first seed time; no fixed institutional dates. System/category manager assignments are not necessarily course enrollments. Existing matching users/courses are reused, not overwritten; rerun only on disposable lab. Verification tests expected identities and enrollment roles/counts, not a complete institutional permissions model.
@@ -30,7 +30,7 @@ The CLI-only seed is guarded to the local configuration/site. It uses Moodle API
 ## Endpoints
 | Component | Host | Internal |
 |---|---|---|
-| Moodle | localhost:18080 | moodle:80 |
+| Moodle | moodle.test:18080 (hosts entry) | moodle.test:18080 (Docker DNS alias) |
 | Moodle DB | not published | moodle-db:5432 (private network) |
 | Identity DB | 127.0.0.1:15433 | identity-db:5432 |
 | Academic DB | 127.0.0.1:15434 | academic-db:5432 |
@@ -53,7 +53,7 @@ set +a
 python3 tests/containers/smoke.py
 ```
 
-GitHub Actions Infrastructure CI creates disposable passwords, validates Compose/script syntax, starts databases/Kafka, provisions topics, builds Moodle, runs installer, seeds twice, checks fixtures, verifies six Kafka topics and logs in as system manager, category manager and student. Run manually from Actions if no push run is triggered. It cleans up the disposable volumes. Acceptance evidence: [Infrastructure CI run 49819231080](https://github.com/chmoreira12/lms-control/actions/runs/49819231080) completed successfully at commit c0f909b915c522362e0b0fb7c7600fc51f3099c9; all lab-smoke steps passed, including Moodle install, repeated seeding, fixture verification and authenticated sessions. Docker/Podman unavailable in authoring environment; CI provided runtime evidence.
+GitHub Actions Infrastructure CI creates disposable passwords, validates Compose/script syntax, starts databases/Kafka, provisions topics, builds Moodle, runs installer, seeds twice, checks fixtures, verifies six Kafka topics and logs in as system manager, category manager and student. Run manually from Actions if no push run is triggered. It cleans up the disposable volumes. Acceptance evidence: [Infrastructure CI run 49819231080](https://github.com/chmoreira12/lms-control/actions/runs/49819231080) completed successfully at commit c0f909b915c522362e0b0fb7c7600fc51f3099c9; all lab-smoke steps passed, including Moodle install, repeated seeding, fixture verification and authenticated sessions. Docker/Podman unavailable in authoring environment; CI provided runtime evidence. The changed canonical-origin configuration is being revalidated by [Infrastructure CI run 49823434854](https://github.com/chmoreira12/lms-control/actions/runs/49823434854).
 
 Stop: `docker compose down`. To intentionally reset ONLY disposable local data, `docker compose down -v` destroys all lab volumes.
 
