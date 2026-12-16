@@ -17,9 +17,10 @@ import tools.jackson.databind.json.JsonMapper;
 import static io.lmscontrol.identity.auth.GrantExchangeException.Kind.*;
 
 /** Lab bridge adapter: explicit single attempt; no automatic replay of a consumed grant. */
-public final class MoodleGrantClient implements GrantRedeemer {
+public final class MoodleGrantClient implements GrantRedeemer, io.lmscontrol.identity.auth.SessionRevalidator {
     private final RestClient client;
     private final URI endpoint;
+    private final URI validationEndpoint;
     private final String secret;
     private final JsonMapper json = JsonMapper.builder().build();
 
@@ -42,6 +43,7 @@ public final class MoodleGrantClient implements GrantRedeemer {
             throw new IllegalArgumentException("Timeouts must be positive");
         }
         this.endpoint = origin.resolve("/local/lmscontrol/redeem.php");
+        this.validationEndpoint = origin.resolve("/local/lmscontrol/validate.php");
         this.secret = secret;
         var http = HttpClient.newBuilder().connectTimeout(connectTimeout)
                 .followRedirects(HttpClient.Redirect.NEVER).build();
@@ -59,9 +61,41 @@ public final class MoodleGrantClient implements GrantRedeemer {
         var form = new LinkedMultiValueMap<String, String>();
         form.add("code", code);
         form.add("verifier", verifier);
-        String body;
+        return parseActor(post(endpoint, form));
+    }
+
+    @Override
+    public void verify(RedeemedActor expected) {
+        if (expected == null || !expected.expiresAt().isAfter(java.time.Instant.now())) {
+            throw new GrantExchangeException(INVALID_GRANT);
+        }
+        var form = new LinkedMultiValueMap<String, String>();
+        form.add("handle", expected.handle());
+        String body = post(validationEndpoint, form);
         try {
-            body = client.post().uri(endpoint)
+            JsonNode node = json.readTree(body);
+            if (node == null || !node.isObject() || node.size() != 3
+                    || !node.path("userid").isIntegralNumber() || !node.path("userid").canConvertToLong()
+                    || !node.path("scope").isTextual() || !node.path("expires_at").isIntegralNumber()
+                    || !node.path("expires_at").canConvertToLong()) {
+                throw new GrantExchangeException(INVALID_RESPONSE);
+            }
+            if (node.path("userid").asLong() != expected.userId()
+                    || !node.path("scope").asText().equals(expected.scope().name().toLowerCase(java.util.Locale.ROOT))
+                    || node.path("expires_at").asLong() != expected.expiresAt().getEpochSecond()
+                    || !expected.expiresAt().isAfter(java.time.Instant.now())) {
+                throw new GrantExchangeException(INVALID_GRANT);
+            }
+        } catch (GrantExchangeException ex) {
+            throw ex;
+        } catch (RuntimeException ex) {
+            throw new GrantExchangeException(INVALID_RESPONSE);
+        }
+    }
+
+    private String post(URI target, LinkedMultiValueMap<String, String> form) {
+        try {
+            return client.post().uri(target)
                     .header("X-LMS-Bridge-Secret", secret)
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .accept(MediaType.APPLICATION_JSON)
@@ -80,7 +114,6 @@ public final class MoodleGrantClient implements GrantRedeemer {
         } catch (RestClientException ex) {
             throw new GrantExchangeException(UNAVAILABLE);
         }
-        return parseActor(body);
     }
 
     private RedeemedActor parseActor(String body) {

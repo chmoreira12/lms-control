@@ -90,6 +90,58 @@ class MoodleGrantClientTest {
                 origin, SECRET, Duration.ofSeconds(1), Duration.ofSeconds(1)));
     }
 
+    private RedeemedActor actor() {
+        return new RedeemedActor(42, RedeemedActor.Scope.CATEGORY, "c".repeat(64),
+                java.time.Instant.now().plusSeconds(600).truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
+    }
+
+    @Test
+    void revalidatesExactActorWithoutCookiesOrRedirects() {
+        var actor = actor();
+        respondAt("/local/lmscontrol/validate.php", 200,
+                "{\"userid\":42,\"scope\":\"category\",\"expires_at\":" + actor.expiresAt().getEpochSecond() + "}");
+        client().verify(actor);
+        assertThat(received.get()).contains("POST", SECRET, "handle=" + actor.handle())
+                .doesNotContain("Cookie=", "query=");
+        assertThat(calls.get()).isEqualTo(1);
+    }
+
+    @Test
+    void rejectsChangedScopeOnRevalidation() {
+        var actor = actor();
+        respondAt("/local/lmscontrol/validate.php", 200,
+                "{\"userid\":42,\"scope\":\"system\",\"expires_at\":" + actor.expiresAt().getEpochSecond() + "}");
+        assertThatThrownBy(() -> client().verify(actor))
+                .isInstanceOfSatisfying(GrantExchangeException.class, ex -> assertThat(ex.kind()).isEqualTo(INVALID_GRANT));
+    }
+
+    @Test
+    void rejectsRevokedHandle() {
+        respondAt("/local/lmscontrol/validate.php", 403, "{}");
+        assertThatThrownBy(() -> client().verify(actor()))
+                .isInstanceOfSatisfying(GrantExchangeException.class, ex -> assertThat(ex.kind()).isEqualTo(INVALID_GRANT));
+    }
+
+    @Test
+    void unavailableAuthorityFailsClosed() {
+        respondAt("/local/lmscontrol/validate.php", 503, SECRET);
+        assertThatThrownBy(() -> client().verify(actor()))
+                .isInstanceOfSatisfying(GrantExchangeException.class, ex -> {
+                    assertThat(ex.kind()).isEqualTo(UNAVAILABLE);
+                    assertThat(ex.getMessage()).doesNotContain(SECRET);
+                });
+        assertThat(calls.get()).isEqualTo(1);
+    }
+
+    @Test
+    void expiredHandleDoesNotContactAuthority() {
+        respondAt("/local/lmscontrol/validate.php", 200, "{}");
+        var actor = new RedeemedActor(42, RedeemedActor.Scope.CATEGORY, "c".repeat(64), java.time.Instant.EPOCH);
+        assertThatThrownBy(() -> client().verify(actor))
+                .isInstanceOfSatisfying(GrantExchangeException.class, ex -> assertThat(ex.kind()).isEqualTo(INVALID_GRANT));
+        assertThat(calls.get()).isZero();
+    }
+
     private MoodleGrantClient client() {
         return new MoodleGrantClient(origin, SECRET, Duration.ofSeconds(2), Duration.ofSeconds(2), true);
     }
@@ -105,7 +157,11 @@ class MoodleGrantClientTest {
     }
 
     private void respond(int status, String body) {
-        server.createContext("/local/lmscontrol/redeem.php", exchange -> {
+        respondAt("/local/lmscontrol/redeem.php", status, body);
+    }
+
+    private void respondAt(String path, int status, String body) {
+        server.createContext(path, exchange -> {
             calls.incrementAndGet();
             var headers = exchange.getRequestHeaders();
             received.set(exchange.getRequestMethod() + " " + headers.getFirst("X-LMS-Bridge-Secret")
