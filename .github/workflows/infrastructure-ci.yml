@@ -6,6 +6,7 @@ on:
       - 'compose.yaml'
       - '.env.example'
       - 'infrastructure/moodle/**'
+      - 'moodle-plugin/local/lmscontrol/**'
       - 'infrastructure/kafka/**'
       - 'tests/containers/**'
       - '.github/workflows/infrastructure-ci.yml'
@@ -14,6 +15,7 @@ on:
       - 'compose.yaml'
       - '.env.example'
       - 'infrastructure/moodle/**'
+      - 'moodle-plugin/local/lmscontrol/**'
       - 'infrastructure/kafka/**'
       - 'tests/containers/**'
       - '.github/workflows/infrastructure-ci.yml'
@@ -70,6 +72,12 @@ jobs:
           . ./.env
           set +a
           python3 tests/containers/smoke.py
+      - name: Verify Moodle session and central-access eligibility
+        run: |
+          set -a
+          . ./.env
+          set +a
+          python3 tests/containers/moodle_eligibility.py
       - name: Container status
         if: always()
         run: docker compose ps -a

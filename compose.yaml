@@ -123,6 +123,8 @@ services:
   moodle:
     build:
       context: ./infrastructure/moodle
+      additional_contexts:
+        lmscontrol_plugin: ./moodle-plugin/local/lmscontrol
     environment:
       MOODLE_DB_PASSWORD: ${MOODLE_DB_PASSWORD:?Set MOODLE_DB_PASSWORD}
       MOODLE_ADMIN_PASSWORD: ${MOODLE_ADMIN_PASSWORD:?Set MOODLE_ADMIN_PASSWORD}

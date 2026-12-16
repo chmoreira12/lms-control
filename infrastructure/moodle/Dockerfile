@@ -22,4 +22,5 @@ COPY install.sh /opt/lms/install.sh
 COPY seed.php /opt/lms/seed.php
 COPY provision-site-probe.php /opt/lms/provision-site-probe.php
 COPY local.ini /usr/local/etc/php/conf.d/99-lms-control.ini
+COPY --from=lmscontrol_plugin . /var/www/html/local/lmscontrol/
 WORKDIR /var/www/html
