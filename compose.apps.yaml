@@ -1,0 +1,15 @@
+services:
+  academic-service:
+    build:
+      context: ./services/academic-service
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: 18081
+      DB_URL: jdbc:postgresql://academic-db:5432/lms_academic
+      DB_USERNAME: academic_app
+      ACADEMIC_DB_PASSWORD: ${ACADEMIC_DB_PASSWORD:?Set ACADEMIC_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:18081:18081"
+    depends_on:
+      academic-db:
+        condition: service_healthy
