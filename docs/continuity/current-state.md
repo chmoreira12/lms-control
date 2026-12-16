@@ -1,7 +1,7 @@
 # Current state — 2026-12-16
 
 ## Checkpoint
-Phases 01, 02 and initial phase 04 complete. Phase 03/05 in progress: Academic, Identity and Gateway foundations accepted by Backend CI; initial Moodle browser eligibility plugin validated; lab-only one-time grant issue/redeem accepted; Java backchannel and internal browser-bound login transactions committed, new CI pending. No central manager session issuance, administrative API, Angular frontend or batch/audit services yet. No connection to institutional Moodle.
+Phases 01, 02 and initial phase 04 complete. Phase 03/05 in progress: Academic, Identity and Gateway foundations accepted by Backend CI; initial Moodle browser eligibility plugin validated; lab-only one-time grant issue/redeem accepted; Java backchannel and internal browser-bound login transactions validated; opaque Moodle session handles and Java live revalidation committed, new CI pending. No central manager session issuance, administrative API, Angular frontend or batch/audit services yet. No connection to institutional Moodle.
 
 ## Completed and committed
 - Planning, four-service/Kafka architecture (ADR-0002), scope, rules, security, stack and draft contracts.
@@ -40,7 +40,11 @@ Phases 01, 02 and initial phase 04 complete. Phase 03/05 in progress: Academic, 
 - dd095199cad2ecf99e3d3b9183ae2a9c3872e4a2 — Flyway V1 pending login transactions, state/binding digests, PKCE, 3-minute expiry, atomic PostgreSQL consume and concurrency tests.
 - ae6a897fa2660f83b6ace505f8d9b6ed06bcc9b0 — opt-in Java live exchange against actual Moodle browser sessions with test helper and CI.
 
-Last implementation: ae6a897fa2660f83b6ace505f8d9b6ed06bcc9b0. Verify main HEAD when resuming.
+- 067c1f2302b9abd601df63d0ebb238b894bc0dd7 — plugin schema v2026121602, opaque handle and live session/capability validation; synchronized Java redemption response.
+- d940490852b50af9e3a304f39112541cfde1837e — Java SessionRevalidator port/adapter, fail-closed response checks and live integration assertions.
+- 2bcdeeecbff971df0df55901087b5a6347ad2674 — live Moodle handle tests for logout, simulated persisted expiry and synthetic capability removal/restoration.
+
+Last implementation: 2bcdeeecbff971df0df55901087b5a6347ad2674. Verify main HEAD when resuming.
 
 ## Validation
 - Infrastructure CI [run 49819231080](https://github.com/chmoreira12/lms-control/actions/runs/49819231080), commit c0f909b915c522362e0b0fb7c7600fc51f3099c9: completed success; all job steps verified, including PostgreSQL/Kafka start, topics, Moodle installation, repeated fixture seeding and authenticated sessions. Phase 02 accepted.
@@ -50,16 +54,17 @@ Last implementation: ae6a897fa2660f83b6ace505f8d9b6ed06bcc9b0. Verify main HEAD 
 - Expanded [Backend CI 49869267301](https://github.com/chmoreira12/lms-control/actions/runs/49869267301) completed success on e2a81f04: Academic, Identity, Gateway matrix jobs and integrated application-network smoke all passed. Spring Cloud BOM and runtime verified. Intermediate run 49869159289 failed but is superseded by green matrix/network acceptance.
 - Infrastructure CI 49871586441 and Moodle Integration CI 49871586408 completed success at b99dd3c; verified plugin installation, real eligibility scenarios and read-only host/container regression.
 - Infrastructure CI 49873056973 and Moodle Integration CI 49873056840 completed success at 3f2eecc; checked grant logs confirm PKCE, service authentication, single use, exactly one concurrent success, exact originating session logout and expiry. Read-only regressions passed.
-- New [Backend CI 49875212664](https://github.com/chmoreira12/lms-control/actions/runs/49875212664), [Infrastructure CI 49875212399](https://github.com/chmoreira12/lms-control/actions/runs/49875212399) and [Moodle Integration CI 49875212372](https://github.com/chmoreira12/lms-control/actions/runs/49875212372) queued on ae6a897 when checked. No new Java exchange build or live test pass claimed.
+- Backend CI 49875212664, Infrastructure CI 49875212399 and Moodle Integration CI 49875212372 completed success on ae6a897; checked IdentityMoodleLiveTest logs show 2 tests, 0 failures/errors/skips. Intermediate 49875110287 failure superseded by final green run.
+- New [Backend CI 49877569605](https://github.com/chmoreira12/lms-control/actions/runs/49877569605) and [Moodle Integration CI 49877569517](https://github.com/chmoreira12/lms-control/actions/runs/49877569517) on d940490 in progress; [Infrastructure CI 49877674401](https://github.com/chmoreira12/lms-control/actions/runs/49877674401) on 2bcdeee queued. Intermediate 067c1f2 runs superseded by these. No new session handle runtime acceptance claimed.
 - Commands: see docs/deployment/academic-service.md and docs/deployment/local-infrastructure.md.
 
 ## Next action
-1. Inspect HEAD and runs 49875212664/49875212399/49875212372; verify Java adapter/transaction tests, matrix/network, grant regression and IdentityMoodleLiveTest actually ran and passed. Fix failures by domain; fresh install does not prove existing Moodle upgrade.
-2. Read ADR-0003 and docs/security/identity-exchange.md. Internal transaction and exchange are committed; implement actual browser initiation/consent/callback with fixed redirect, HttpOnly browser binding cookie and state/PKCE. Design opaque Moodle revocation handle and authenticated ongoing session/capability revalidation. No central session issuance until browser binding and live revalidation are accepted. No raw Moodle cookie transfer or unrestricted service credential.
-3. Add central session migration, CSRF/rotation, internal service authentication and operation-specific permissions in subsequent slices. Phase 03/05 remain open; no administrative routes yet. Institutional SSO policy and Moodle auth hooks unresolved.
+1. Inspect HEAD and runs 49877569605/49877569517/49877674401. Verify Java revalidation contract and live tests, backend matrix/network, and actual Moodle handle logout/expiry/capability denial smoke. Correct failures by domain; record evidence. Existing plugin upgrade path remains unverified.
+2. Read ADR-0003 and docs/security/session-revalidation.md. Implement actual browser initiation/consent/callback with fixed client/redirect, HttpOnly browser binding cookie and state/PKCE. No raw Moodle cookie transfer, no arbitrary redirects. Do not issue central sessions until both browser binding and live revalidation are accepted. 
+3. Implement central session persistence, explicit logout/revocation, CSRF/rotation and internal service authentication with mandatory live authority checks; then operation-specific permissions and protected routes. Phase 03/05 remain open. Institutional SSO semantics unresolved.
 
 ## Open decisions/blockers
-- Actual target Moodle version, SSO/authentication, permissions, plugin policy, API allowlist, custom fields/roles and identity matching unknown. Lab bridge design is provisional; administrator shortcut disabled for central eligibility, manager archetype receives capability by default; confirm target policy. Category eligibility currently scans contexts until a grant is found; profile scale before deployment. Lab grant endpoints disabled by default, HTTP local only; production TLS, privacy/cleanup, rotation and rate limiting pending. Java stores a short-lived plaintext PKCE verifier in the owned DB; production encryption/retention and scheduled cleanup pending.
+- Actual target Moodle version, SSO/authentication, permissions, plugin policy, API allowlist, custom fields/roles and identity matching unknown. Lab bridge design is provisional; administrator shortcut disabled for central eligibility, manager archetype receives capability by default; confirm target policy. Category eligibility currently scans contexts until a grant is found; profile scale before deployment. Lab grant endpoints disabled by default, HTTP local only; production TLS, privacy/cleanup, rotation and rate limiting pending. Java stores a short-lived plaintext PKCE verifier in the owned DB; production encryption/retention and scheduled cleanup pending. Handle TTL provisionally 900 seconds; no renewal. No explicit central logout/revoke endpoint or protected-route enforcement. Scope check is not target authorization.
 - Local Moodle 4.5.17 validated for lab only; PHP image minor tag is not digest-pinned. Validate patches, target version and deployment security before deployment. Cron not yet configured; fixture dates are relative to first seeding.
 - Year filter and role counting semantics provisional. Hosting, privacy retention, service authentication, event schemas, staged input access and global Moodle request limit pending.
 - Local Moodle canonical URL is now http://moodle.test:18080. Host users need a hosts entry; Docker uses the alias and same port. The revised routing passed live integration CI.

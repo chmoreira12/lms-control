@@ -87,3 +87,10 @@ Append chronological entries after significant milestones; preserve prior entrie
 - dd095199cad2ecf99e3d3b9183ae2a9c3872e4a2: owned PostgreSQL transaction migration and state/binding/PKCE atomic consume with tests.
 - ae6a897fa2660f83b6ace505f8d9b6ed06bcc9b0: actual Moodle grant redemption driven by Java transactions, opt-in live test and CI.
 - New runs 49875212664/49875212399/49875212372 queued; no new pass claimed. No HTTP callback or central session. Next: verify CI, then browser flow and ongoing revocation checks.
+
+## 2026-12-16 — Java exchange accepted; live authority revalidation
+- Backend 49875212664, infrastructure 49875212399 and live 49875212372 passed on ae6a897. IdentityMoodleLiveTest 2/2, zero skips. Intermediate backend failure superseded.
+- 067c1f2302b9abd601df63d0ebb238b894bc0dd7: opaque handle schema, original Moodle session/capability revalidation and extended grant contract.
+- d940490852b50af9e3a304f39112541cfde1837e: Java live authority port/adapter and negative checks; live valid/unknown handle tests.
+- 2bcdeeecbff971df0df55901087b5a6347ad2674: actual logout, simulated persisted expiry and permission removal/restoration smoke.
+- New backend 49877569605, live 49877569517, infrastructure 49877674401 queued/in progress when checked. No new acceptance claimed. Next: verify CI then real browser flow; central sessions/route enforcement pending.
