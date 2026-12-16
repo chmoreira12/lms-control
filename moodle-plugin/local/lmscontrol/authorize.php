@@ -50,7 +50,8 @@ header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
-header("Content-Security-Policy: default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+// Chromium checks form-action on the redirect chain as well as the initial POST.
+header("Content-Security-Policy: default-src 'none'; form-action 'self' http://localhost:18082; frame-ancestors 'none'; base-uri 'none'");
 echo '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>LMS Control — autorização</title>';
 echo '<h1>Autorizar LMS Control</h1><p>Confirme a verificação de acesso da sua sessão Moodle no laboratório. Nenhuma sessão da central será criada nesta etapa.</p>';
 echo '<form method="post" action="/local/lmscontrol/authorize.php">';
