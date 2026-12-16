@@ -26,7 +26,9 @@ No direct writes to the Moodle database. All integration development starts agai
 
 Planning only. No runnable application or tested Moodle integration yet.
 
-See [AGENTS.md](AGENTS.md) and [current state](docs/continuity/current-state.md) for development and handoff instructions.
+## Continue development in a new conversation
+
+Start with [AGENTS.md](AGENTS.md), [handoff guide](docs/continuity/handoff.md) and [current state](docs/continuity/current-state.md). Inspect the latest main branch before making changes. The [roadmap](docs/roadmap.md) and [milestone history](docs/continuity/milestone-history.md) provide planning and historical context.
 
 ## Security
 

@@ -1,9 +1,9 @@
 # Development and handoff instructions
 
 ## Before changing anything
-1. Read README.md, this file and docs/continuity/current-state.md.
+1. Read README.md, this file, docs/continuity/handoff.md and docs/continuity/current-state.md.
 2. Inspect the current main branch, latest commits, relevant code and existing tests. The repository is the source of truth; do not rely on chat memory or stale handoff alone.
-3. Read docs/roadmap.md, relevant requirements, business rules, integration/security documents and ADRs.
+3. Read docs/roadmap.md, docs/continuity/milestone-history.md, relevant requirements, business rules, integration/security documents and ADRs.
 4. Reconcile the checkpoint against actual code and test evidence; identify the next bounded implementation.
 
 ## Working agreement
@@ -21,3 +21,11 @@
 
 ## Handoff
 A new conversation should open this repository, follow the reading order above, verify the current branch and continue the next documented implementation. Ask only for information that blocks safe progress; record unresolved institutional assumptions instead of guessing.
+
+## Mandatory continuity protocol
+- The phrase "Atualiza o contexto" means recover current GitHub state, compare the checkpoint, roadmap, latest commits and actual code/test evidence, and present the status and precise next action in Portuguese. Do not implement unrelated changes merely to synchronize context.
+- When a new conversation is asked to continue, first recover context using the handoff guide; do not ask the owner to repeat information already available in the repository.
+- After every significant implementation, keep the current-state checkpoint, roadmap and append-only milestone history consistent. Include file paths, commit SHA of the implementation, scope, evidence, commands, unfinished work, blockers and precise next action. Use the template in docs/continuity/checkpoint-template.md.
+- Record owner-approved scope changes in requirements/rules and durable architectural changes in an ADR. Distinguish approved requirements from provisional technical proposals. Keep README status accurate.
+- If a chat stops between milestones, the next chat must inspect commits after the last recorded implementation and recover incomplete work. Never mark a milestone complete based only on a plan or unverified assumption.
+- If GitHub access, write permissions or test execution are unavailable, state the limitation; do not claim synchronization, commits, builds or tests happened.
