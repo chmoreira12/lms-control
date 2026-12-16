@@ -13,3 +13,34 @@ services:
     depends_on:
       academic-db:
         condition: service_healthy
+
+  identity-service:
+    build:
+      context: ./services/identity-service
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: 18082
+      DB_URL: jdbc:postgresql://identity-db:5432/lms_identity
+      DB_USERNAME: identity_app
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Set IDENTITY_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:18082:18082"
+    depends_on:
+      identity-db:
+        condition: service_healthy
+
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: 18083
+      ACADEMIC_SERVICE_URL: http://academic-service:18081
+      IDENTITY_SERVICE_URL: http://identity-service:18082
+    ports:
+      - "127.0.0.1:18083:18083"
+    depends_on:
+      academic-service:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
