@@ -18,7 +18,7 @@ Advanced reports, AI, notifications and multi-instance management are outside v1
 
 ## Architecture
 
-A modular Spring Boot backend (Java 21), Angular frontend, PostgreSQL for operational metadata, and Moodle Web Services. A minimal Moodle local PHP plugin is a candidate for secure session integration and missing API operations. Redis, Kafka and Kubernetes are optional, justified by measurable needs rather than mandatory dependencies.
+Four Spring Boot microservices (identity, academic, batch and audit), Spring Cloud Gateway, Angular, service-owned PostgreSQL databases, Apache Kafka and Moodle Web Services. A minimal local PHP plugin is a candidate for session integration and missing API operations. Docker Compose is the local baseline; Kubernetes and engineering/observability tooling follow incremental milestones. Redis remains optional. See [architecture](docs/architecture/overview.md), [stack](docs/architecture/technology-stack.md) and [ADR-0002](docs/adr/0002-microservices-kafka.md).
 
 No direct writes to the Moodle database. All integration development starts against a disposable local Moodle with synthetic data.
 

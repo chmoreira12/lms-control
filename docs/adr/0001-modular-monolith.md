@@ -1,6 +1,6 @@
 # ADR-0001 — Modular monolith and Moodle authority
 
-Status: proposed baseline adopted for planning, subject to compatibility and owner review.
+Status: superseded by [ADR-0002](0002-microservices-kafka.md) on 2026-12-16. Retained as historical context. Moodle authority and the prohibition on direct database integration remain valid.
 
 ## Decision
 Use a single Spring Boot application with domain boundaries and a separate Angular UI in a monorepo. Keep Moodle as the authoritative academic system. Persist only necessary operational metadata in separate PostgreSQL. Integrate via supported Moodle APIs and a minimal local plugin only if required.

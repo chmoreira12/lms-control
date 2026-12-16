@@ -1,22 +1,63 @@
-# Architecture overview
+# Architecture overview — microservices
 
-## Proposed topology
+Current decision: [ADR-0002](../adr/0002-microservices-kafka.md). Stack: [technology-stack.md](technology-stack.md). Event design: [batch-events-v1.md](../event-contracts/batch-events-v1.md).
 
-Angular UI -> Spring Boot REST API -> Moodle integration adapter -> Moodle Web Services / optional local plugin.
+## Topology
+```mermaid
+flowchart TD
+  UI[Angular] --> GW[API Gateway]
+  GW --> ID[Identity service]
+  GW --> AC[Academic service]
+  GW --> BA[Batch service]
+  GW --> AU[Audit service]
+  ID --> MO[Moodle session / optional plugin]
+  AC --> MO
+  AC --> ID
+  BA --> ID
+  BA --> K[Kafka]
+  K --> AC
+  AC --> K
+  K --> BA
+  K --> AU
+  ID --> IDDB[(Identity DB)]
+  AC --> ACDB[(Academic operations DB)]
+  BA --> BADB[(Batch DB)]
+  AU --> AUDB[(Audit DB)]
+  MO --> MDB[(Moodle DB)]
+```
 
-Spring Boot -> PostgreSQL (audit, batch state, operational settings only).
+| Component | Responsibility | Owned operational data |
+|---|---|---|
+| api-gateway | routing, edge security, request limits; no business rules | none required |
+| identity-service | Moodle session bridge, session validation/revocation, actor context | sessions and authorization metadata as necessary |
+| academic-service | users, courses, categories, enrollment, Moodle adapter, dashboard queries | operation journal, idempotency/inbox, outbox; not academic master data |
+| batch-service | import preview, job and row state, scheduling, progress, retry orchestration | jobs, items, minimized staged input, outbox/inbox |
+| audit-service | restricted audit queries and durable event consumption | audit events and deduplication |
+| frontend | Angular administrative interface | no secrets |
+| moodle-plugin | candidate narrow PHP bridge where needed | Moodle-managed only |
 
-Java 21, Spring Boot, Spring Security, Spring MVC/RestClient, JPA, Flyway, Angular/TypeScript/SCSS, Docker Compose, OpenAPI, JUnit/Mockito/WireMock/Testcontainers and GitHub Actions. Exact versions must be pinned during bootstrap after compatibility checks. Redis, Kafka and Kubernetes are optional later decisions.
+Moodle is authoritative. Identity uses only authentication-related Moodle integration; academic owns academic API mutations. PostgreSQL logical databases and credentials are private to services (one local instance is possible, separate DB containers preferred for isolation). No cross-service SQL joins.
+
+## Communication
+REST for interactive searches, details, filters and immediate operations. Gateway and resource services validate identity; academic rechecks Moodle actor capability and target context. Batch returns HTTP 202 with job ID after durable acceptance; UI polls status initially, SSE optional. Kafka carries versioned commands/outcomes/audit with explicit keys, event IDs and correlation; no passwords, tokens or raw spreadsheets in topics. Batch/academic maintain durable state; outbox publication and inbox deduplication, retry with bounds, DLT and reconciliation. Moodle remote side effects cannot be committed atomically with local DB; record intent and uncertain outcomes, verify before reissuing. Never automatically delete created users after enrollment failure.
+
+Bound total Moodle request concurrency across replicas; use timeouts, backoff, circuit breaking when needed, and centralized admission controls. Do not assume Kafka partitions or independent scaling make Moodle faster. Audit events include attempts and outcomes, are access-controlled, and do not claim complete capture until failure scenarios are tested.
 
 ## Monorepo
-- backend/ — modular monolith.
-- frontend/ — Angular administrative UI.
-- moodle-plugin/local/lmscontrol/ — candidate minimal PHP integration.
-- infrastructure/ — local containers and deployment manifests.
-- docs/ — architecture, requirements, rules, integration, security, decisions and continuity.
+```text
+services/
+  api-gateway/
+  identity-service/
+  academic-service/
+  batch-service/
+  audit-service/
+frontend/
+moodle-plugin/local/lmscontrol/
+infrastructure/
+docs/
+tests/
+.github/workflows/
+compose.yaml
+```
 
-Backend domains: authentication, user, course, category, enrollment, batch, dashboard, audit; integration.moodle and narrowly scoped shared utilities. Prefer domain boundaries and adapters over premature microservices.
-
-Moodle remains authoritative. Avoid mirroring academic data in PostgreSQL. The adapter maps transport DTOs to application contracts, translates Moodle errors (including errors in HTTP 200 responses), and controls timeouts/retries. No direct DB access.
-
-Deliver vertical slices (backend, frontend, tests, audit) by domain. Begin with an isolated local environment and a read-only integration smoke test before mutations. A mock API is useful for automated tests but cannot replace live compatibility testing.
+Each service is independently buildable/deployable (Maven pom, Dockerfile, owned migrations). Within services use package-by-feature and application/domain/adapter boundaries where valuable. No shared JPA entities or shared business library coupling deployments. Version contracts; use synthetic data and live disposable Moodle for acceptance. Deliver vertical slices, not all services as empty shells.

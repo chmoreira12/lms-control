@@ -10,8 +10,8 @@
 - Communicate with the owner in Portuguese; code, identifiers and Conventional Commit messages in English. UI defaults to Portuguese.
 - Implement coherent, independently reviewable commits by domain or technical milestone; do not squash, rewrite history, force-push or mix unrelated refactoring.
 - Preserve existing work. Inspect branch HEAD and use non-forced updates; reconcile concurrent changes before retry.
-- Use modular monolith, Java 21/Spring Boot, Angular, PostgreSQL, and Moodle APIs; introduce extra infrastructure only with a documented reason.
-- Implement validation, authorization, failure handling, tests and documentation alongside each feature. Prefer vertical slices.
+- Use the owner-approved microservices/Kafka architecture in ADR-0002, with four services, Gateway, Java 21/Spring Boot, Angular, service-owned PostgreSQL and Moodle APIs. Follow docs/architecture/technology-stack.md; validate version compatibility at bootstrap. ADR-0001 is superseded.
+- Implement validation, authorization, failure handling, tests and documentation alongside each feature. Prefer vertical slices. Keep service databases private, version event/API contracts, use outbox and idempotent consumers for durable events; do not blindly retry Moodle mutations. Keep the global Moodle load bounded.
 - No direct Moodle database access. No real institutional data, URLs, credentials or production access in repository, tests or logs. Use isolated synthetic Moodle fixtures.
 - Do not assume a manager can manage all contexts, role IDs are fixed, or API calls are available everywhere. Validate against the selected Moodle runtime.
 - Never claim a test passed or a deployment succeeded without evidence; clearly report unrun tests and blockers.

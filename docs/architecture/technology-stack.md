@@ -1,0 +1,27 @@
+# Technology baseline
+
+Align with the Payment Engine repository as inspected on 2026-12-16 (reference commit 0d47796ad7196c71415864f9fe419ac491916c12). These are baseline pins, not claims of latest versions, support or tested compatibility in LMS Control. Verify dependency resolution, security patches and compatibility at bootstrap, documenting any deviation.
+
+| Technology | Baseline |
+|---|---|
+| Java / build | Java 21 / Maven |
+| Spring Boot | 4.0.10 reference |
+| Spring MVC, Security, Data JPA/Hibernate, Kafka, Actuator | Boot-managed versions |
+| Spring Cloud Gateway | compatible release train/BOM to validate |
+| PostgreSQL | 17.6 reference for service DBs; Moodle DB independently selected |
+| Kafka | apache/kafka:4.0.0 reference, KRaft |
+| Flyway | Boot-managed plus PostgreSQL module |
+| Angular / TypeScript / RxJS | 21.2.0 / 5.9.3 / 7.8.2 |
+| Node | compatible Node 22 or 24 as verified in frontend build |
+| Frontend | standalone components, strict TypeScript, SCSS, Vitest |
+| Tests | JUnit, Mockito, Testcontainers (PostgreSQL/Kafka), WireMock, container and end-to-end smoke tests |
+| Quality | JaCoCo (Payment Engine reference 0.8.13), SonarQube |
+| CI/CD | GitHub Actions primary; Jenkins complementary local pipeline |
+| Deployment | Docker, Docker Compose, later Kubernetes (local kind) |
+| Observability | Actuator, Micrometer, Prometheus, Grafana; OpenTelemetry tracing planned |
+| API contracts | REST, OpenAPI; versioned Kafka JSON contracts |
+| Resilience | timeouts, bounded retry, circuit breaker/rate limits; evaluate compatible Resilience4j |
+| Moodle | supported release + PHP/database versions to validate; optional local plugin |
+| Redis | optional if session/cache/coordination requirements justify |
+
+Do not copy Payment Engine domain code or credentials. Reuse conventions: services/ layout, independent Maven builds, database migrations, outbox and reconciliation, security, CI workflows and local observability/deployment. Introduce dependencies only in the relevant milestone. Do not require a complete Kubernetes/monitoring stack to boot the initial Moodle lab. No runtime validation yet.

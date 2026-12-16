@@ -14,3 +14,9 @@ Append chronological entries after significant milestones; preserve prior entrie
 - Added recovery guide, checkpoint template, append-only history and mandatory synchronization protocol; linked from README.
 - No implementation or runtime validation in this milestone; phase 02 remains next.
 - This entry is part of the documentation commit itself; locate it by message `docs(continuity): formalize context recovery and checkpoint protocol` rather than attempting a self-referential SHA.
+
+## 2026-12-16 — Owner-approved architecture revision
+- Owner explicitly chose microservices with Kafka and requested stack alignment with existing projects.
+- ADR-0002 supersedes ADR-0001 topology. Four services and API Gateway, service-owned operational databases, synchronous REST and durable Kafka batch/audit flows.
+- Stack reference verified from Payment Engine at 0d47796ad7196c71415864f9fe419ac491916c12 (Maven POM, Angular package.json, Compose). Additional compatibility remains unverified.
+- Updated architecture, security, roadmap, handoff and checkpoint; draft event contracts added. No code or runtime tests. Phase 02 remains next.

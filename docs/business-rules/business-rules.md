@@ -17,5 +17,7 @@
 | BR-13 | Sensitive mutations require confirmation; every mutation attempt and outcome is auditable without secrets. |
 | BR-14 | No destructive course/user deletion in v1 unless separately approved and designed. |
 | BR-15 | Revalidate actor permissions for each batch operation, including resumed jobs; stop unauthorized work. |
+| BR-16 | Duplicate events must not repeat completed operations or double-count job progress; reconcile uncertain Moodle outcomes before retry. |
+| BR-17 | Asynchronous execution must not bypass Moodle session/capability checks or expand actor scope. |
 
 Date/role/count semantics and institutional identity matching must be validated before implementation acceptance.

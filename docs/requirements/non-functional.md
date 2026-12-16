@@ -7,3 +7,5 @@
 - Accessibility: keyboard navigation, visible focus, accessible forms and errors, responsive layout, clear loading/empty/error states.
 - Maintainability: modular code, typed contracts, automated tests, migrations and documented decisions; Portuguese UI, English identifiers.
 - Operations: structured redacted logs, health checks, metrics, rollback and backup procedures; no production rollout without approval.
+
+- Distributed reliability: service-owned data, versioned contracts, durable outbox/inbox, idempotent consumers, bounded retries and DLT, reconcile ambiguous remote side effects; test broker outage, restarts and duplicate delivery. Enforce global Moodle concurrency limits; measure before scaling.
