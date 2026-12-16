@@ -8,6 +8,8 @@ on:
       - 'moodle-plugin/local/lmscontrol/**'
       - 'compose.yaml'
       - 'services/academic-service/**'
+      - 'services/identity-service/**'
+      - 'tests/containers/issue_identity_grant.py'
       - '.github/workflows/moodle-integration-ci.yml'
   pull_request:
     branches: [main]
@@ -16,6 +18,8 @@ on:
       - 'moodle-plugin/local/lmscontrol/**'
       - 'compose.yaml'
       - 'services/academic-service/**'
+      - 'services/identity-service/**'
+      - 'tests/containers/issue_identity_grant.py'
       - '.github/workflows/moodle-integration-ci.yml'
   workflow_dispatch:
 
@@ -33,7 +37,9 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-          cache-dependency-path: services/academic-service/pom.xml
+          cache-dependency-path: |
+            services/academic-service/pom.xml
+            services/identity-service/pom.xml
       - name: Resolve canonical Moodle lab hostname on runner
         run: echo '127.0.0.1 moodle.test' | sudo tee -a /etc/hosts
       - name: Generate disposable credentials
@@ -48,6 +54,9 @@ jobs:
                   value = "LabAa1!" + secrets.token_hex(24)
                   print(f"::add-mask::{value}")
                   dotenv.write(f"{name}={value}\n")
+              bridge = secrets.token_hex(32)
+              print(f"::add-mask::{bridge}")
+              dotenv.write(f"LMS_BRIDGE_SECRET={bridge}\n")
           PY
           chmod 600 .env
       - name: Start isolated Moodle
@@ -56,6 +65,7 @@ jobs:
           docker compose up -d --wait --wait-timeout 180 moodle-db
           docker compose up -d --build moodle
           docker compose exec -T -u www-data moodle sh /opt/lms/install.sh
+          docker compose exec -T -u www-data moodle php /opt/lms/seed.php
           docker compose exec -T -u www-data moodle php -l /opt/lms/provision-site-probe.php
       - name: Provision expiring read-only probe
         shell: bash
@@ -87,6 +97,14 @@ jobs:
             -v "$PWD/services/academic-service:/build" -v "$HOME/.m2:/root/.m2" \
             -w /build maven:3.9.11-eclipse-temurin-21 \
             mvn -B -ntp -Dtest=MoodleLiveIntegrationTest test
+      - name: Verify real Java identity grant exchange
+        run: |
+          set -a
+          . ./.env
+          set +a
+          export IDENTITY_MOODLE_LIVE_TEST=true
+          cd services/identity-service
+          mvn -B -ntp -Dtest=IdentityMoodleLiveTest test
       - name: Clean disposable lab
         if: always()
         run: |
