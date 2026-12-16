@@ -1,0 +1,78 @@
+name: Infrastructure CI
+
+on:
+  push:
+    paths:
+      - 'compose.yaml'
+      - '.env.example'
+      - 'infrastructure/moodle/**'
+      - 'infrastructure/kafka/**'
+      - 'tests/containers/**'
+      - '.github/workflows/infrastructure-ci.yml'
+  pull_request:
+    paths:
+      - 'compose.yaml'
+      - '.env.example'
+      - 'infrastructure/moodle/**'
+      - 'infrastructure/kafka/**'
+      - 'tests/containers/**'
+      - '.github/workflows/infrastructure-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lab-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate disposable credentials
+        run: |
+          python3 - <<'PY'
+          import secrets
+          names = ("IDENTITY_DB_PASSWORD", "ACADEMIC_DB_PASSWORD", "BATCH_DB_PASSWORD",
+                   "AUDIT_DB_PASSWORD", "MOODLE_DB_PASSWORD", "MOODLE_ADMIN_PASSWORD",
+                   "MOODLE_FIXTURE_PASSWORD")
+          with open(".env", "w") as dotenv:
+              for name in names:
+                  value = "LabAa1!" + secrets.token_hex(24)
+                  print(f"::add-mask::{value}")
+                  dotenv.write(f"{name}={value}\n")
+          PY
+          chmod 600 .env
+      - name: Validate Compose and script syntax
+        run: |
+          docker compose config --quiet
+          sh -n infrastructure/kafka/create-topics.sh
+          sh -n infrastructure/moodle/install.sh
+          python3 -m py_compile tests/containers/smoke.py
+      - name: Start databases and Kafka
+        run: docker compose up -d --wait --wait-timeout 240 identity-db academic-db batch-db audit-db moodle-db kafka
+      - name: Provision Kafka topics
+        run: docker compose run --rm --no-deps kafka-init
+      - name: Build and start Moodle
+        run: docker compose up -d --build moodle
+      - name: Install Moodle and verify fixtures
+        run: |
+          docker compose exec -T -u www-data moodle php -l /var/www/html/config.php
+          docker compose exec -T -u www-data moodle php -l /opt/lms/seed.php
+          docker compose exec -T -u www-data moodle sh /opt/lms/install.sh
+          docker compose exec -T -u www-data moodle php /opt/lms/seed.php
+          docker compose exec -T -u www-data moodle php /opt/lms/seed.php
+          docker compose exec -T -u www-data moodle php /opt/lms/seed.php --verify
+      - name: Verify Kafka and authenticated Moodle sessions
+        run: |
+          set -a
+          . ./.env
+          set +a
+          python3 tests/containers/smoke.py
+      - name: Container status
+        if: always()
+        run: docker compose ps -a
+      - name: Remove disposable containers and volumes
+        if: always()
+        run: |
+          docker compose down -v --remove-orphans
+          rm -f .env
