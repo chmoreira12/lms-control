@@ -1,6 +1,6 @@
 # Academic Service — foundation
 
-This independently buildable service owns academic integration and operational records, not Moodle master data. Java 21, Spring Boot 4.0.10 and Maven match the Payment Engine baseline. Current implementation has no functional academic API and no Moodle client. All routes are denied except anonymous GET health probes. No local credentials or authentication bypass are provided. The temporary deny-all AuthenticationManager must be replaced by verified Moodle-backed resource-server security in phase 05.
+This independently buildable service owns academic integration and operational records, not Moodle master data. Java 21, Spring Boot 4.0.10 and Maven match the Payment Engine baseline. Current implementation has no functional academic API; a read-only Moodle adapter is available when explicitly enabled. See [site probe](../integrations/site-probe.md). All routes are denied except anonymous GET health probes. No local credentials or authentication bypass are provided. The temporary deny-all AuthenticationManager must be replaced by verified Moodle-backed resource-server security in phase 05.
 
 ## Run and verify
 Prerequisites: JDK 21, Maven, Docker with Compose v2; prepare all required passwords in the ignored .env as documented in the local infrastructure guide. For host execution:
@@ -23,7 +23,7 @@ curl -fsS http://127.0.0.1:18081/actuator/health/readiness
 curl -i http://127.0.0.1:18081/api/v1/courses
 ```
 
-Expected: readiness UP with no detailed health payload, academic path HTTP 403. This is expected behavior pending backend runtime verification. Host database port 15434; container DNS academic-db:5432. Never set DB_URL to the Moodle database. Health readiness includes database state; liveness does not.
+Expected: readiness UP with no detailed health payload, academic path HTTP 403. The foundation behavior was verified by Backend CI run 49820703017; newer integration changes require revalidation. Host database port 15434; container DNS academic-db:5432. Never set DB_URL to the Moodle database. Health readiness includes database state; liveness does not.
 
 ## Study sequence
 1. Bootstrap and security (326de46): Maven parent and starters, dependency injection, SecurityFilterChain, deny by default, Actuator, HTTP integration tests.
@@ -32,4 +32,4 @@ Expected: readiness UP with no detailed health payload, academic path HTTP 403. 
 4. CI (68b0fe6): Maven clean verify, JaCoCo artifact, image build, isolated PostgreSQL/container readiness and denied-route smoke check.
 
 ## Validation and next
-Infrastructure passed run 49819231080. Backend CI run 49820703017 was queued at checkpoint: https://github.com/chmoreira12/lms-control/actions/runs/49820703017. No backend test results yet. OpenAPI, error contract, real Moodle client, service authentication, Gateway and remaining services are future slices; Micrometer registry is included but Prometheus endpoint is not exposed. Do not deploy this foundation to a real environment.
+Infrastructure passed run 49819231080. Academic foundation passed [Backend CI run 49820703017](https://github.com/chmoreira12/lms-control/actions/runs/49820703017). New Moodle integration changes await their own CI results. OpenAPI, error contract, additional Moodle API functions, service authentication, Gateway and remaining services are future slices; Micrometer registry is included but Prometheus endpoint is not exposed. Do not deploy this foundation to a real environment.

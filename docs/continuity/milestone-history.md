@@ -44,3 +44,11 @@ Append chronological entries after significant milestones; preserve prior entrie
 - 8911edcfcdd3bfad31ca2a9e56ed93b3f0eb9ba2: independent container and application Compose overlay.
 - 68b0fe635079bcfd73a45053fe891cd7d8ec5345: Maven/Testcontainers/JaCoCo/container CI.
 - Backend CI run 49820703017 queued when checked; no backend acceptance claimed. Next: inspect/fix CI, then advance the Academic vertical slice; other services and API contract work remain pending.
+
+## 2026-12-16 — Academic foundation acceptance and first Moodle adapter
+- Backend CI 49820703017 completed success for 68b0fe635079bcfd73a45053fe891cd7d8ec5345; every job step passed. Academic foundation accepted, phase 03 still open.
+- 998390b938c386fc05f7166b74eb9122757c7352: restricted local Moodle web service provisioner.
+- 9a07bfafd666f80c700e83bcf104c7afc9c158a4: read-only RestClient adapter and isolated contract tests.
+- 3b587400786ec21a1067816150c0a5c81f4492ef: live Moodle Integration CI host/container tests.
+- New CI runs queued/in progress at checkpoint: 49821817701, 49821817599, 49821565199. No updated runtime results yet. See docs/integrations/site-probe.md.
+- Next: verify CI; correct failures; proceed with actor/session security and remaining service foundations. No real institutional connection.

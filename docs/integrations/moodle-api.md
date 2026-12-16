@@ -22,3 +22,6 @@ References:
 - https://docs.moodle.org/502/en/admin/setting/coursesettings
 
 Documentation versions are reference examples, not the selected runtime version.
+
+## Implemented initial slice
+A dedicated, non-admin lab account and restricted external service expose only core_webservice_get_site_info. The one-hour token is used exclusively in a server-side POST form. Spring RestClient maps only site name and URL, rejects redirects, distinguishes Moodle exception objects even on HTTP 200 and returns sanitized errors. No administrative endpoint, production credentials or actor delegation has been implemented. See [site probe guide](site-probe.md) for execution and validation status. Moodle 4.5 reference: https://docs.moodle.org/405/en/How_to_enable_web_services_for_an_external_system and https://phpdoc.moodledev.io/4.5/d8/d83/classcore__external_1_1util.html.
