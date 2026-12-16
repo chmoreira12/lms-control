@@ -104,9 +104,50 @@ services:
     entrypoint: ["/bin/sh", "/opt/lms/create-topics.sh"]
     restart: "no"
 
+  moodle-db:
+    image: postgres:17.6
+    environment:
+      POSTGRES_DB: moodle
+      POSTGRES_USER: moodle_app
+      POSTGRES_PASSWORD: ${MOODLE_DB_PASSWORD:?Set MOODLE_DB_PASSWORD}
+    volumes:
+      - moodle-db-data:/var/lib/postgresql/data
+    networks:
+      - moodle-private
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moodle_app -d moodle"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  moodle:
+    build:
+      context: ./infrastructure/moodle
+    environment:
+      MOODLE_DB_PASSWORD: ${MOODLE_DB_PASSWORD:?Set MOODLE_DB_PASSWORD}
+      MOODLE_ADMIN_PASSWORD: ${MOODLE_ADMIN_PASSWORD:?Set MOODLE_ADMIN_PASSWORD}
+      MOODLE_FIXTURE_PASSWORD: ${MOODLE_FIXTURE_PASSWORD:?Set MOODLE_FIXTURE_PASSWORD}
+      APACHE_DOCUMENT_ROOT: /var/www/html
+    depends_on:
+      moodle-db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18080:80"
+    volumes:
+      - moodle-data:/var/www/moodledata
+    networks:
+      - default
+      - moodle-private
+
 volumes:
   identity-data:
   academic-data:
   batch-data:
   audit-data:
   kafka-data:
+  moodle-db-data:
+  moodle-data:
+
+networks:
+  moodle-private:
+    internal: true
