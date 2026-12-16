@@ -36,3 +36,11 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+
+lms:
+  moodle:
+    enabled: ${MOODLE_INTEGRATION_ENABLED:false}
+    base-url: ${MOODLE_BASE_URL:http://localhost:18080}
+    token: ${MOODLE_SITE_PROBE_TOKEN:}
+    connect-timeout: ${MOODLE_CONNECT_TIMEOUT:3s}
+    read-timeout: ${MOODLE_READ_TIMEOUT:10s}
