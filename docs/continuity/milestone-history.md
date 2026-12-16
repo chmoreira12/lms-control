@@ -94,3 +94,9 @@ Append chronological entries after significant milestones; preserve prior entrie
 - d940490852b50af9e3a304f39112541cfde1837e: Java live authority port/adapter and negative checks; live valid/unknown handle tests.
 - 2bcdeeecbff971df0df55901087b5a6347ad2674: actual logout, simulated persisted expiry and permission removal/restoration smoke.
 - New backend 49877569605, live 49877569517, infrastructure 49877674401 queued/in progress when checked. No new acceptance claimed. Next: verify CI then real browser flow; central sessions/route enforcement pending.
+
+## 2026-12-16 — Session revalidation evidence and container build recovery
+- Infrastructure 49877674401 and live 49877569517 passed; exact logout, persisted expiry and capability revocation/restoration log markers verified; IdentityMoodleLiveTest 2/2, zero skips.
+- Backend 49877569605 failed Gateway Docker build (Ubuntu security mirror index size mismatch during apt-get update, exit 100), not Maven tests. Academic/Identity jobs passed, Gateway tests passed, application-network skipped.
+- 4fae55c3bee46f6af9a7df4cc64dd0d44e920dcb: bounded APT update/install retries across the three Java Dockerfiles with strict index update and existing integrity verification retained.
+- New backend 49880209352 in progress and live 49880209404 queued at checkpoint. No new acceptance claimed. Browser flow deferred until complete backend regression passes.

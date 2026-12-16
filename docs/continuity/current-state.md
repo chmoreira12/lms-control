@@ -1,7 +1,7 @@
 # Current state — 2026-12-16
 
 ## Checkpoint
-Phases 01, 02 and initial phase 04 complete. Phase 03/05 in progress: Academic, Identity and Gateway foundations accepted by Backend CI; initial Moodle browser eligibility plugin validated; lab-only one-time grant issue/redeem accepted; Java backchannel and internal browser-bound login transactions validated; opaque Moodle session handles and Java live revalidation committed, new CI pending. No central manager session issuance, administrative API, Angular frontend or batch/audit services yet. No connection to institutional Moodle.
+Phases 01, 02 and initial phase 04 complete. Phase 03/05 in progress: Academic, Identity and Gateway foundations accepted by Backend CI; initial Moodle browser eligibility plugin validated; lab-only one-time grant issue/redeem accepted; Java backchannel and internal browser-bound login transactions validated; opaque Moodle session handles and Java live revalidation passed live/infrastructure tests; backend container regression blocked by APT mirror mismatch, bounded retry fix committed and awaiting CI. No central manager session issuance, administrative API, Angular frontend or batch/audit services yet. No connection to institutional Moodle.
 
 ## Completed and committed
 - Planning, four-service/Kafka architecture (ADR-0002), scope, rules, security, stack and draft contracts.
@@ -44,7 +44,9 @@ Phases 01, 02 and initial phase 04 complete. Phase 03/05 in progress: Academic, 
 - d940490852b50af9e3a304f39112541cfde1837e — Java SessionRevalidator port/adapter, fail-closed response checks and live integration assertions.
 - 2bcdeeecbff971df0df55901087b5a6347ad2674 — live Moodle handle tests for logout, simulated persisted expiry and synthetic capability removal/restoration.
 
-Last implementation: 2bcdeeecbff971df0df55901087b5a6347ad2674. Verify main HEAD when resuming.
+- 4fae55c3bee46f6af9a7df4cc64dd0d44e920dcb — bounded APT update/install retries across all three Java Dockerfiles, preserving integrity and failing on exhaustion.
+
+Last implementation: 4fae55c3bee46f6af9a7df4cc64dd0d44e920dcb. Verify main HEAD when resuming.
 
 ## Validation
 - Infrastructure CI [run 49819231080](https://github.com/chmoreira12/lms-control/actions/runs/49819231080), commit c0f909b915c522362e0b0fb7c7600fc51f3099c9: completed success; all job steps verified, including PostgreSQL/Kafka start, topics, Moodle installation, repeated fixture seeding and authenticated sessions. Phase 02 accepted.
@@ -55,11 +57,13 @@ Last implementation: 2bcdeeecbff971df0df55901087b5a6347ad2674. Verify main HEAD 
 - Infrastructure CI 49871586441 and Moodle Integration CI 49871586408 completed success at b99dd3c; verified plugin installation, real eligibility scenarios and read-only host/container regression.
 - Infrastructure CI 49873056973 and Moodle Integration CI 49873056840 completed success at 3f2eecc; checked grant logs confirm PKCE, service authentication, single use, exactly one concurrent success, exact originating session logout and expiry. Read-only regressions passed.
 - Backend CI 49875212664, Infrastructure CI 49875212399 and Moodle Integration CI 49875212372 completed success on ae6a897; checked IdentityMoodleLiveTest logs show 2 tests, 0 failures/errors/skips. Intermediate 49875110287 failure superseded by final green run.
-- New [Backend CI 49877569605](https://github.com/chmoreira12/lms-control/actions/runs/49877569605) and [Moodle Integration CI 49877569517](https://github.com/chmoreira12/lms-control/actions/runs/49877569517) on d940490 in progress; [Infrastructure CI 49877674401](https://github.com/chmoreira12/lms-control/actions/runs/49877674401) on 2bcdeee queued. Intermediate 067c1f2 runs superseded by these. No new session handle runtime acceptance claimed.
+- Infrastructure CI 49877674401 and Moodle Integration CI 49877569517 completed success. Verified log markers for exact originating-session logout, persisted expiry, capability removal and nonreactivation; IdentityMoodleLiveTest ran 2/2 with no skips/failures/errors.
+- Backend CI 49877569605 failed: Academic and Identity jobs passed; Gateway Maven tests and JaCoCo passed, image build failed at apt-get update due to Ubuntu security mirror index unexpected size (1379881 != 1379882), exit 100. Application-network job skipped. Do not claim full backend acceptance.
+- [Backend CI 49880209352](https://github.com/chmoreira12/lms-control/actions/runs/49880209352) in progress and [Moodle Integration CI 49880209404](https://github.com/chmoreira12/lms-control/actions/runs/49880209404) queued on 4fae55c when checked. No Docker runtime available locally; fix not yet validated by new runs.
 - Commands: see docs/deployment/academic-service.md and docs/deployment/local-infrastructure.md.
 
 ## Next action
-1. Inspect HEAD and runs 49877569605/49877569517/49877674401. Verify Java revalidation contract and live tests, backend matrix/network, and actual Moodle handle logout/expiry/capability denial smoke. Correct failures by domain; record evidence. Existing plugin upgrade path remains unverified.
+1. Inspect HEAD and corrected runs 49880209352/49880209404. Verify all backend matrix builds and application-network smoke, plus live regression. Session handle live/infrastructure tests already passed. If build fails again, inspect exact logs and fix without disabling integrity checks; record actual evidence. Existing plugin upgrade path remains unverified. Only after green proceed to browser flow.
 2. Read ADR-0003 and docs/security/session-revalidation.md. Implement actual browser initiation/consent/callback with fixed client/redirect, HttpOnly browser binding cookie and state/PKCE. No raw Moodle cookie transfer, no arbitrary redirects. Do not issue central sessions until both browser binding and live revalidation are accepted. 
 3. Implement central session persistence, explicit logout/revocation, CSRF/rotation and internal service authentication with mandatory live authority checks; then operation-specific permissions and protected routes. Phase 03/05 remain open. Institutional SSO semantics unresolved.
 
