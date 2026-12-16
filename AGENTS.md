@@ -1,0 +1,23 @@
+# Development and handoff instructions
+
+## Before changing anything
+1. Read README.md, this file and docs/continuity/current-state.md.
+2. Inspect the current main branch, latest commits, relevant code and existing tests. The repository is the source of truth; do not rely on chat memory or stale handoff alone.
+3. Read docs/roadmap.md, relevant requirements, business rules, integration/security documents and ADRs.
+4. Reconcile the checkpoint against actual code and test evidence; identify the next bounded implementation.
+
+## Working agreement
+- Communicate with the owner in Portuguese; code, identifiers and Conventional Commit messages in English. UI defaults to Portuguese.
+- Implement coherent, independently reviewable commits by domain or technical milestone; do not squash, rewrite history, force-push or mix unrelated refactoring.
+- Preserve existing work. Inspect branch HEAD and use non-forced updates; reconcile concurrent changes before retry.
+- Use modular monolith, Java 21/Spring Boot, Angular, PostgreSQL, and Moodle APIs; introduce extra infrastructure only with a documented reason.
+- Implement validation, authorization, failure handling, tests and documentation alongside each feature. Prefer vertical slices.
+- No direct Moodle database access. No real institutional data, URLs, credentials or production access in repository, tests or logs. Use isolated synthetic Moodle fixtures.
+- Do not assume a manager can manage all contexts, role IDs are fixed, or API calls are available everywhere. Validate against the selected Moodle runtime.
+- Never claim a test passed or a deployment succeeded without evidence; clearly report unrun tests and blockers.
+- Use approved, narrowly scoped permissions, secure secret handling and explicit authorization for real environments.
+- At the end of each significant milestone, update docs/continuity/current-state.md with completed work, commit reference, test evidence, outstanding decisions, commands and precise next step. Commit documentation separately or with the relevant domain. Reference the last implementation commit, not the checkpoint's own hash.
+- Reports, AI, notifications and multi-instance management remain out of v1 until scope is changed by the owner.
+
+## Handoff
+A new conversation should open this repository, follow the reading order above, verify the current branch and continue the next documented implementation. Ask only for information that blocks safe progress; record unresolved institutional assumptions instead of guessing.
