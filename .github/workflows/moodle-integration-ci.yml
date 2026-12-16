@@ -1,0 +1,90 @@
+name: Moodle Integration CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'infrastructure/moodle/**'
+      - 'compose.yaml'
+      - 'services/academic-service/**'
+      - '.github/workflows/moodle-integration-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'infrastructure/moodle/**'
+      - 'compose.yaml'
+      - 'services/academic-service/**'
+      - '.github/workflows/moodle-integration-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-moodle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: services/academic-service/pom.xml
+      - name: Generate disposable credentials
+        run: |
+          python3 - <<'PY'
+          import secrets
+          names = ("IDENTITY_DB_PASSWORD", "ACADEMIC_DB_PASSWORD", "BATCH_DB_PASSWORD",
+                   "AUDIT_DB_PASSWORD", "MOODLE_DB_PASSWORD", "MOODLE_ADMIN_PASSWORD",
+                   "MOODLE_FIXTURE_PASSWORD")
+          with open(".env", "w") as dotenv:
+              for name in names:
+                  value = "LabAa1!" + secrets.token_hex(24)
+                  print(f"::add-mask::{value}")
+                  dotenv.write(f"{name}={value}\n")
+          PY
+          chmod 600 .env
+      - name: Start isolated Moodle
+        run: |
+          docker compose config --quiet
+          docker compose up -d --wait --wait-timeout 180 moodle-db
+          docker compose up -d --build moodle
+          docker compose exec -T -u www-data moodle sh /opt/lms/install.sh
+          docker compose exec -T -u www-data moodle php -l /opt/lms/provision-site-probe.php
+      - name: Provision expiring read-only probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="$(docker compose exec -T -u www-data moodle php /opt/lms/provision-site-probe.php)"
+          if ! [[ "$token" =~ ^[a-zA-Z0-9]{32}$ ]]; then
+            echo "Probe provisioning did not return a valid token format."
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          echo "MOODLE_SITE_PROBE_TOKEN=$token" >> "$GITHUB_ENV"
+      - name: Verify HTTP adapter contract
+        working-directory: services/academic-service
+        run: mvn -B -ntp -Dtest=MoodleClientTest test
+      - name: Verify Java to Moodle from host
+        working-directory: services/academic-service
+        env:
+          MOODLE_LIVE_TEST: 'true'
+          MOODLE_BASE_URL: http://localhost:18080
+        run: mvn -B -ntp -Dtest=MoodleLiveIntegrationTest test
+      - name: Verify Java to Moodle from container network
+        env:
+          MOODLE_LIVE_TEST: 'true'
+          MOODLE_BASE_URL: http://moodle
+        run: |
+          docker run --rm --network lms-control_default \
+            -e MOODLE_LIVE_TEST -e MOODLE_BASE_URL -e MOODLE_SITE_PROBE_TOKEN \
+            -v "$PWD/services/academic-service:/build" -v "$HOME/.m2:/root/.m2" \
+            -w /build maven:3.9.11-eclipse-temurin-21 \
+            mvn -B -ntp -Dtest=MoodleLiveIntegrationTest test
+      - name: Clean disposable lab
+        if: always()
+        run: |
+          docker compose down -v --remove-orphans
+          rm -f .env
