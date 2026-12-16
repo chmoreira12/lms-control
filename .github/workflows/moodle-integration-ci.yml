@@ -11,6 +11,8 @@ on:
       - 'services/identity-service/**'
       - 'tests/containers/issue_identity_grant.py'
       - 'tests/containers/moodle_browser_flow.py'
+      - 'tests/containers/moodle_browser_engine.py'
+      - 'tests/containers/requirements-browser.txt'
       - '.github/workflows/moodle-integration-ci.yml'
   pull_request:
     branches: [main]
@@ -22,6 +24,8 @@ on:
       - 'services/identity-service/**'
       - 'tests/containers/issue_identity_grant.py'
       - 'tests/containers/moodle_browser_flow.py'
+      - 'tests/containers/moodle_browser_engine.py'
+      - 'tests/containers/requirements-browser.txt'
       - '.github/workflows/moodle-integration-ci.yml'
   workflow_dispatch:
 
@@ -99,12 +103,18 @@ jobs:
             -v "$PWD/services/academic-service:/build" -v "$HOME/.m2:/root/.m2" \
             -w /build maven:3.9.11-eclipse-temurin-21 \
             mvn -B -ntp -Dtest=MoodleLiveIntegrationTest test
-      - name: Verify real Java identity grant exchange
+      - name: Install pinned Chromium browser test runtime
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lms-browser-venv"
+          "$RUNNER_TEMP/lms-browser-venv/bin/python" -m pip install -r tests/containers/requirements-browser.txt
+          "$RUNNER_TEMP/lms-browser-venv/bin/python" -m playwright install --with-deps chromium
+          echo "$RUNNER_TEMP/lms-browser-venv/bin" >> "$GITHUB_PATH"
+      - name: Verify real Java identity grant exchange and browser navigation
         run: |
           set -a
           . ./.env
           set +a
-          export IDENTITY_MOODLE_LIVE_TEST=true
+          export IDENTITY_MOODLE_LIVE_TEST=true IDENTITY_BROWSER_ENGINE_TEST=true
           cd services/identity-service
           mvn -B -ntp -Dtest=IdentityMoodleLiveTest,IdentityBrowserLiveTest test
       - name: Clean disposable lab

@@ -1,0 +1,2 @@
+# Browser engine acceptance for the disposable lab only.
+playwright==1.66.0

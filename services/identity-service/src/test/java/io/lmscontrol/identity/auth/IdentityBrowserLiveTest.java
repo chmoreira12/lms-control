@@ -28,6 +28,22 @@ class IdentityBrowserLiveTest {
     }
 
     @Test
+    @EnabledIfEnvironmentVariable(named = "IDENTITY_BROWSER_ENGINE_TEST", matches = "true")
+    void chromiumEnforcesSameSiteDuringActualCrossSiteNavigation() throws Exception {
+        var process = new ProcessBuilder("python3", "../../tests/containers/moodle_browser_engine.py")
+                .redirectErrorStream(true).start();
+        try {
+            assertThat(process.waitFor(180, TimeUnit.SECONDS)).as("Chromium flow completed").isTrue();
+            assertThat(process.exitValue()).as("Chromium flow passed").isZero();
+            var result = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertThat(result.contains("actual SameSite navigation"))
+                    .as("Expected Chromium completion marker").isTrue();
+        } finally {
+            process.destroyForcibly();
+        }
+    }
+
+    @Test
     void realBrowserProtocolUsesSignedConsentAndBoundCallbackWithoutCreatingSession() throws Exception {
         var process = new ProcessBuilder("python3", "../../tests/containers/moodle_browser_flow.py")
                 .redirectErrorStream(true).start();
