@@ -34,8 +34,13 @@ class IdentityBrowserLiveTest {
                 .redirectErrorStream(true).start();
         try {
             assertThat(process.waitFor(180, TimeUnit.SECONDS)).as("Chromium flow completed").isTrue();
-            assertThat(process.exitValue()).as("Chromium flow passed").isZero();
             var result = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            // Only allow static phase names, exception class names and a boolean into CI diagnostics.
+            var safe = java.util.regex.Pattern.compile(
+                    "Chromium diagnostic: stage=(startup|login-page|login-submit|login-dashboard|authorize-get|binding-cookie|consent-submit|callback-navigation|callback-result|session-denial|student-denial); error=[A-Za-z]{1,50}; form_action_blocked=(true|false)")
+                    .matcher(result);
+            String diagnostic = safe.find() ? safe.group() : "No sanitized browser diagnostic";
+            assertThat(process.exitValue()).as("Chromium flow passed: %s", diagnostic).isZero();
             assertThat(result.contains("actual SameSite navigation"))
                     .as("Expected Chromium completion marker").isTrue();
         } finally {

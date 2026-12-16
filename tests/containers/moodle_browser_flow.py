@@ -56,7 +56,8 @@ def start(jar):
 
 
 def consent(jar, target):
-    _, html = request(jar, target, 200)
+    headers, html = request(jar, target, 200)
+    assert "form-action 'self' http://localhost:18082;" in headers.get("Content-Security-Policy", "")
     form = Consent()
     form.feed(html)
     assert form.action == "/local/lmscontrol/authorize.php"
