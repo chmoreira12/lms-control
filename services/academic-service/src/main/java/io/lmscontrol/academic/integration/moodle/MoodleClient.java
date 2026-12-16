@@ -29,7 +29,7 @@ public final class MoodleClient {
                 || baseUrl.getRawQuery() != null || baseUrl.getRawFragment() != null
                 || !("https".equalsIgnoreCase(baseUrl.getScheme())
                 || ("http".equalsIgnoreCase(baseUrl.getScheme())
-                && java.util.Set.of("localhost", "127.0.0.1", "moodle").contains(baseUrl.getHost())))) {
+                && java.util.Set.of("localhost", "127.0.0.1", "moodle.test").contains(baseUrl.getHost())))) {
             throw new IllegalArgumentException("Invalid Moodle base URL; HTTPS is required outside the local lab");
         }
         if (token == null || token.isBlank()) {

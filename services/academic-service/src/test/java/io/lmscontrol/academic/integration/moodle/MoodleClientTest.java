@@ -37,9 +37,9 @@ class MoodleClientTest {
     @Test
     void sendsTokenInFormBodyAndMapsOnlySiteMetadata() {
         respond(200, """
-                {"sitename":"Lab","siteurl":"http://localhost:18080","username":"private"}
+                {"sitename":"Lab","siteurl":"http://moodle.test:18080","username":"private"}
                 """);
-        assertThat(client().getSiteInfo()).isEqualTo(new MoodleSiteInfo("Lab", "http://localhost:18080"));
+        assertThat(client().getSiteInfo()).isEqualTo(new MoodleSiteInfo("Lab", "http://moodle.test:18080"));
         assertThat(requestMethod.get()).isEqualTo("POST");
         assertThat(requestQuery.get()).isNull();
         assertThat(requestBody.get()).contains("wstoken=synthetic-token",
@@ -124,6 +124,8 @@ class MoodleClientTest {
     void rejectsInsecureExternalUrlAndMissingToken() {
         assertThatIllegalArgumentException().isThrownBy(() -> new MoodleClient(
                 URI.create("http://example.invalid"), "synthetic-token", Duration.ofSeconds(1), Duration.ofSeconds(1)));
+        assertThatIllegalArgumentException().isThrownBy(() -> new MoodleClient(
+                URI.create("http://moodle"), "synthetic-token", Duration.ofSeconds(1), Duration.ofSeconds(1)));
         assertThatIllegalArgumentException().isThrownBy(() -> new MoodleClient(
                 baseUrl, "", Duration.ofSeconds(1), Duration.ofSeconds(1)));
     }

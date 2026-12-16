@@ -6,7 +6,7 @@ import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
 
-BASE = "http://localhost:18080"
+BASE = "http://moodle.test:18080"
 TOPICS = {
     "lms.batch.item-requested.v1",
     "lms.batch.item-outcome.v1",

@@ -5,7 +5,7 @@ require_once('/var/www/html/config.php');
 require_once($CFG->dirroot . '/webservice/lib.php');
 require_once($CFG->dirroot . '/user/lib.php');
 
-if (empty($CFG->lmscontrol_local_lab) || $CFG->wwwroot !== 'http://localhost:18080'
+if (empty($CFG->lmscontrol_local_lab) || $CFG->wwwroot !== 'http://moodle.test:18080'
         || $CFG->dbhost !== 'moodle-db' || get_site()->shortname !== 'LMSLAB') {
     fwrite(STDERR, "Refusing to configure a service outside the disposable lab.\n");
     exit(1);

@@ -14,7 +14,7 @@ if ($CFG->dbpass === false || $CFG->dbpass === '') {
 }
 $CFG->prefix = 'mdl_';
 $CFG->dboptions = ['dbpersist' => false, 'dbport' => 5432, 'dbsocket' => false];
-$CFG->wwwroot = 'http://localhost:18080';
+$CFG->wwwroot = 'http://moodle.test:18080';
 $CFG->dataroot = '/var/www/moodledata';
 $CFG->directorypermissions = 02770;
 $CFG->admin = 'admin';

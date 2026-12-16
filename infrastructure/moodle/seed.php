@@ -6,7 +6,7 @@ require_once($CFG->dirroot . '/course/lib.php');
 require_once($CFG->dirroot . '/user/lib.php');
 require_once($CFG->libdir . '/enrollib.php');
 
-if (empty($CFG->lmscontrol_local_lab) || $CFG->wwwroot !== 'http://localhost:18080'
+if (empty($CFG->lmscontrol_local_lab) || $CFG->wwwroot !== 'http://moodle.test:18080'
         || $CFG->dbhost !== 'moodle-db' || get_site()->shortname !== 'LMSLAB') {
     fwrite(STDERR, "Refusing to run outside the disposable LMS Control lab.\n");
     exit(1);

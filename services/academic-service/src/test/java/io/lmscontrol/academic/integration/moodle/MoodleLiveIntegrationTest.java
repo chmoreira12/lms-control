@@ -25,7 +25,7 @@ class MoodleLiveIntegrationTest {
     void readsRealMoodleSiteMetadata() {
         var site = client(token).getSiteInfo();
         assertThat(site.siteName()).isEqualTo("LMS Control Lab");
-        assertThat(site.siteUrl()).isEqualTo("http://localhost:18080");
+        assertThat(site.siteUrl()).isEqualTo("http://moodle.test:18080");
     }
 
     @Test

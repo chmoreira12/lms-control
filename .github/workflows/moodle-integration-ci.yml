@@ -32,6 +32,8 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: services/academic-service/pom.xml
+      - name: Resolve canonical Moodle lab hostname on runner
+        run: echo '127.0.0.1 moodle.test' | sudo tee -a /etc/hosts
       - name: Generate disposable credentials
         run: |
           python3 - <<'PY'
@@ -71,12 +73,12 @@ jobs:
         working-directory: services/academic-service
         env:
           MOODLE_LIVE_TEST: 'true'
-          MOODLE_BASE_URL: http://localhost:18080
+          MOODLE_BASE_URL: http://moodle.test:18080
         run: mvn -B -ntp -Dtest=MoodleLiveIntegrationTest test
       - name: Verify Java to Moodle from container network
         env:
           MOODLE_LIVE_TEST: 'true'
-          MOODLE_BASE_URL: http://moodle
+          MOODLE_BASE_URL: http://moodle.test:18080
         run: |
           docker run --rm --network lms-control_default \
             -e MOODLE_LIVE_TEST -e MOODLE_BASE_URL -e MOODLE_SITE_PROBE_TOKEN \
