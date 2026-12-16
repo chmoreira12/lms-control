@@ -40,4 +40,4 @@ On 2026-12-16, Backend CI 49877569605 passed all Java tests but failed Gateway D
 
 Opt-in browser protocol uses Identity directly on http://localhost:18082 for lab testing only; Gateway routes remain unchanged. See [browser flow](../security/browser-flow.md).
 
-Backend CI now packages the verified JAR and passes the exact container images between jobs rather than rebuilding from source in the network job. See [CI artifact promotion](ci-artifacts.md). Local Compose still uses source builds. New CI pending.
+Backend CI now packages the verified JAR and passes the exact container images between jobs rather than rebuilding from source in the network job. See [CI artifact promotion](ci-artifacts.md). Local Compose still uses source builds. Backend CI 49934613352 accepted artifact promotion. Private central session persistence foundation is committed but not wired into browser or Gateway routes; see docs/security/central-sessions.md.

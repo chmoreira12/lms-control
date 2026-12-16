@@ -115,3 +115,10 @@ Append chronological entries after significant milestones; preserve prior entrie
 - ab4d9dbc9451a151ae84a8dcef12c6441abcf889: real Chromium SameSite test using pinned Playwright.
 - 4ac4db63eb62d4679ebae7f06229fa9b3f61a9c9: explicit isolated context cleanup.
 - New runs 49934613352/49934669480/49934669478 pending when queried. No new pass claimed. Next: verify CI and browser acceptance, then central sessions; no business route or central cookie yet.
+
+## 2026-12-16 — Image promotion accepted; Chromium correction and private session lifecycle
+- Backend CI 49934613352 passed all three matrix jobs and application-network job, including exact JAR comparison, image export/upload/download/load and Compose startup without rebuilding. Infrastructure CI 49934669480 passed. Moodle Integration CI 49934669478 failed only the Chromium method (4 Identity live tests, 1 failure, no skips; HTTP protocol and backchannel passed). Playwright/Chromium installation passed. Original diagnostic did not identify the navigation stage.
+- 4c7f27527b89302ac14e9b25b7ce40cfb7f98802: narrow fixed callback origin CSP correction (plausible cause only).
+- 32b5b59650dfd4a0a72d822c9c2b2ba822cd0d71: sanitized phase diagnostics and HTTP CSP assertion.
+- e2a4507061ec120840d95f685389065fb36e9ac5: V2 private central session persistence, internal opaque token lifecycle/revalidation/local logout and six PostgreSQL tests; no HTTP activation.
+- New backend 49936005755, live 49936005528 and infra 49935826307 pending when queried. No new pass claimed. Next: validate, then cookie/session/logout HTTP, remote revocation and internal auth. No protected academic routes.
