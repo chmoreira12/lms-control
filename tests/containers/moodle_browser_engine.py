@@ -24,7 +24,8 @@ def main():
         browser = playwright.chromium.launch(headless=True)
         try:
             for username in ("lab_manager_001", "lab_manager_002"):
-                with browser.new_context() as context:
+                context = browser.new_context()
+                try:
                     page = context.new_page()
                     page.set_default_timeout(20000)
                     login(page, username)
@@ -43,12 +44,17 @@ def main():
                     assert "Nao representa uma sessao autenticada" in page.locator("body").inner_text()
                     assert not any(c["name"] == "LMS_LAB_BINDING" for c in context.cookies([CALLBACK]))
                     assert page.goto(IDENTITY + "/api/v1/auth/session").status == 403
+                finally:
+                    context.close()
 
-            with browser.new_context() as context:
+            context = browser.new_context()
+            try:
                 page = context.new_page()
                 login(page, "lab_student_001")
                 assert page.goto(START, wait_until="domcontentloaded").status == 403
                 assert page.url.startswith(MOODLE + "/local/lmscontrol/authorize.php?")
+            finally:
+                context.close()
         finally:
             browser.close()
     print("Chromium: actual SameSite navigation, both manager scopes and student denial verified")
