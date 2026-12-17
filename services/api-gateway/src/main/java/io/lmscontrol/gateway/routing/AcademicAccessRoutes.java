@@ -29,7 +29,7 @@ class AcademicAccessRoutes {
                         return exchange.getResponse().setComplete();
                     }
                     var request = exchange.getRequest().mutate().headers(headers -> {
-                        for (String name : new ArrayList<>(headers.keySet())) {
+                        for (String name : new ArrayList<>(headers.headerNames())) {
                             String lower = name.toLowerCase(Locale.ROOT);
                             if (lower.startsWith("x-lms-") || lower.startsWith("x-forwarded-")
                                     || lower.equals("forwarded") || lower.startsWith("x-actor-")

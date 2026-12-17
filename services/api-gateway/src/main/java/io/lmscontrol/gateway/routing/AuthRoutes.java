@@ -31,7 +31,7 @@ class AuthRoutes {
                 return exchange.getResponse().setComplete();
             }
             var sanitized = request.mutate().headers(headers -> {
-                for (String name : new ArrayList<>(headers.keySet())) {
+                for (String name : new ArrayList<>(headers.headerNames())) {
                     String lower = name.toLowerCase(Locale.ROOT);
                     if ((lower.startsWith("x-lms-") && !lower.equals("x-lms-csrf"))
                             || lower.startsWith("x-forwarded-") || lower.equals("forwarded")

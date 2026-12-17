@@ -8,6 +8,7 @@ spring:
     auth-enabled: ${LMS_GATEWAY_AUTH_ENABLED:false}
     identity-secret: ${LMS_GATEWAY_IDENTITY_SECRET:}
       server:
+  forward-headers-strategy: none
         webflux:
           httpclient:
             connect-timeout: 3000
