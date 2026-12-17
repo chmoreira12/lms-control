@@ -27,7 +27,8 @@ public class ApiSecurityConfiguration {
             @org.springframework.beans.factory.annotation.Value("${lms.bridge.browser-enabled:false}") boolean browser,
             @org.springframework.beans.factory.annotation.Value("${lms.bridge.session-enabled:false}") boolean sessions,
             @org.springframework.beans.factory.annotation.Value("${lms.bridge.gateway-mode:false}") boolean gateway,
-            @org.springframework.beans.factory.annotation.Value("${lms.bridge.actor-resolution-enabled:false}") boolean resolution) throws Exception {
+            @org.springframework.beans.factory.annotation.Value("${lms.bridge.actor-resolution-enabled:false}") boolean resolution,
+            @org.springframework.beans.factory.annotation.Value("${lms.bridge.category-read-enabled:false}") boolean categories) throws Exception {
         return http
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(HttpMethod.GET, "/actuator/health",
@@ -42,6 +43,7 @@ public class ApiSecurityConfiguration {
                     }
                     if (bridge && browser && sessions && gateway && resolution) {
                         auth.requestMatchers(HttpMethod.POST, "/internal/v1/academic/actor").permitAll();
+                        if (categories) auth.requestMatchers(HttpMethod.POST, "/internal/v1/academic/categories").permitAll();
                     }
                     auth.anyRequest().denyAll();
                 })
@@ -49,7 +51,8 @@ public class ApiSecurityConfiguration {
                 .csrf(csrf -> csrf.ignoringRequestMatchers(request ->
                         bridge && browser && sessions && "POST".equals(request.getMethod())
                         && ("/auth/lab/logout".equals(request.getServletPath())
-                        || (gateway && resolution && "/internal/v1/academic/actor".equals(request.getServletPath())))))
+                        || (gateway && resolution && ("/internal/v1/academic/actor".equals(request.getServletPath())
+                        || (categories && "/internal/v1/academic/categories".equals(request.getServletPath())))))))
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)
