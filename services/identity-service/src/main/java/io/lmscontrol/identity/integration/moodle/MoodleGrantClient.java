@@ -17,12 +17,13 @@ import tools.jackson.databind.json.JsonMapper;
 import static io.lmscontrol.identity.auth.GrantExchangeException.Kind.*;
 
 /** Lab bridge adapter: explicit single attempt; no automatic replay of a consumed grant. */
-public final class MoodleGrantClient implements GrantRedeemer, io.lmscontrol.identity.auth.SessionRevalidator, io.lmscontrol.identity.auth.SessionRevoker, io.lmscontrol.identity.auth.CategoryAuthority {
+public final class MoodleGrantClient implements GrantRedeemer, io.lmscontrol.identity.auth.SessionRevalidator, io.lmscontrol.identity.auth.SessionRevoker, io.lmscontrol.identity.auth.CategoryAuthority, io.lmscontrol.identity.auth.CategoryMutationAuthority {
     private final RestClient client;
     private final URI endpoint;
     private final URI validationEndpoint;
     private final URI revocationEndpoint;
     private final URI categoriesEndpoint;
+    private final URI categoryOperationEndpoint;
     private final String secret;
     private final JsonMapper json = JsonMapper.builder().build();
 
@@ -48,6 +49,7 @@ public final class MoodleGrantClient implements GrantRedeemer, io.lmscontrol.ide
         this.validationEndpoint = origin.resolve("/local/lmscontrol/validate.php");
         this.revocationEndpoint = origin.resolve("/local/lmscontrol/revoke.php");
         this.categoriesEndpoint = origin.resolve("/local/lmscontrol/categories.php");
+        this.categoryOperationEndpoint = origin.resolve("/local/lmscontrol/category_operation.php");
         this.secret = secret;
         var http = HttpClient.newBuilder().connectTimeout(connectTimeout)
                 .followRedirects(HttpClient.Redirect.NEVER).build();
@@ -132,6 +134,28 @@ public final class MoodleGrantClient implements GrantRedeemer, io.lmscontrol.ide
                     || !node.has("nextAfter")) {
                 throw new GrantExchangeException(INVALID_RESPONSE);
             }
+            return node;
+        } catch (RuntimeException ex) {
+            throw new GrantExchangeException(INVALID_RESPONSE);
+        }
+    }
+
+    @Override
+    public JsonNode operation(RedeemedActor actor, String field, String value) {
+        if (!java.util.Set.of("command", "operationId").contains(field) || value == null
+                || value.length() > 2048 || !actor.expiresAt().isAfter(java.time.Instant.now())) {
+            throw new GrantExchangeException(INVALID_GRANT);
+        }
+        var form = new LinkedMultiValueMap<String, String>();
+        form.add("handle", actor.handle());
+        form.add(field, value);
+        String body = post(categoryOperationEndpoint, form);
+        try {
+            JsonNode node = json.readTree(body);
+            if (node == null || !node.isObject() || node.size() != 3
+                    || !node.path("operationId").isTextual() || !node.path("status").isTextual()
+                    || !java.util.Set.of("SUCCEEDED", "REJECTED", "UNKNOWN").contains(node.path("status").asText())
+                    || !node.has("categoryId")) throw new GrantExchangeException(INVALID_RESPONSE);
             return node;
         } catch (RuntimeException ex) {
             throw new GrantExchangeException(INVALID_RESPONSE);
