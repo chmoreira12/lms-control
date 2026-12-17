@@ -49,13 +49,17 @@ public class ApiSecurityConfiguration {
                     }
                     auth.anyRequest().denyAll();
                 })
-                // Only the lab logout has its own strict Origin + custom-header CSRF guard.
-                .csrf(csrf -> csrf.ignoringRequestMatchers(request ->
-                        bridge && browser && sessions && "POST".equals(request.getMethod())
-                        && ("/auth/lab/logout".equals(request.getServletPath())
-                        || (gateway && resolution && ("/internal/v1/academic/actor".equals(request.getServletPath())
-                        || (categories && ("/internal/v1/academic/categories".equals(request.getServletPath())
-                        || (writes && "/internal/v1/academic/category-operation".equals(request.getServletPath()))))))))
+                // The exact lab routes below have independent credential/CSRF guards.
+                .csrf(csrf -> csrf.ignoringRequestMatchers(request -> {
+                    if (!bridge || !browser || !sessions || !"POST".equals(request.getMethod())) return false;
+                    String path = request.getServletPath();
+                    if ("/auth/lab/logout".equals(path)) return true;
+                    if (!gateway || !resolution) return false;
+                    if ("/internal/v1/academic/actor".equals(path)) return true;
+                    if (!categories) return false;
+                    return "/internal/v1/academic/categories".equals(path)
+                            || (writes && "/internal/v1/academic/category-operation".equals(path));
+                }))
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)
