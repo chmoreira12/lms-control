@@ -91,6 +91,8 @@ jobs:
           PY
           chmod 600 .env
       - name: Start isolated Moodle
+        env:
+          LMS_CATEGORY_READ_ENABLED: 'true'
         run: |
           docker compose config --quiet
           docker compose up -d --wait --wait-timeout 180 moodle-db

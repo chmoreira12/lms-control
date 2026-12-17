@@ -1,8 +1,5 @@
 # Optional disposable lab authentication overlay. Never use in production.
 services:
-  moodle:
-    environment:
-      LMS_CATEGORY_READ_ENABLED: ${LMS_CATEGORY_READ_ENABLED:-false}
   identity-service:
     environment:
       LMS_CATEGORY_READ_ENABLED: ${LMS_CATEGORY_READ_ENABLED:-false}
