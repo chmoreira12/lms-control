@@ -23,12 +23,14 @@ public class ApiSecurityConfiguration {
 
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http,
-            @org.springframework.beans.factory.annotation.Value("${lms.access.enabled:false}") boolean access) throws Exception {
+            @org.springframework.beans.factory.annotation.Value("${lms.access.enabled:false}") boolean access,
+            @org.springframework.beans.factory.annotation.Value("${lms.access.category-read-enabled:false}") boolean categories) throws Exception {
         return http
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness",
                             "/actuator/health/readiness").permitAll();
                     if (access) auth.requestMatchers(HttpMethod.GET, "/api/v1/access/check").permitAll();
+                    if (access && categories) auth.requestMatchers(HttpMethod.GET, "/api/v1/categories").permitAll();
                     auth.anyRequest().denyAll();
                 })
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
