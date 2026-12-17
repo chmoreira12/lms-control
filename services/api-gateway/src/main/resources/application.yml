@@ -35,6 +35,7 @@ management:
 lms:
   gateway:
     auth-enabled: ${LMS_GATEWAY_AUTH_ENABLED:false}
+    category-read-enabled: ${LMS_CATEGORY_READ_ENABLED:false}
     access-enabled: ${LMS_GATEWAY_ACCESS_ENABLED:false}
     identity-secret: ${LMS_GATEWAY_IDENTITY_SECRET:}
     academic-secret: ${LMS_GATEWAY_ACADEMIC_SECRET:}

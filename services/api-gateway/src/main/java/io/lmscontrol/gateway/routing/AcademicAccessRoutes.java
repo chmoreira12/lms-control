@@ -18,13 +18,17 @@ class AcademicAccessRoutes {
     @Bean
     RouteLocator academicAccessRoute(RouteLocatorBuilder builder,
             @Value("${lms.gateway.academic-url}") URI academic,
-            @Value("${lms.gateway.academic-secret}") String secret) {
+            @Value("${lms.gateway.academic-secret}") String secret,
+            @Value("${lms.gateway.category-read-enabled:false}") boolean categories) {
         if (!secret.matches("[a-f0-9]{64}")) throw new IllegalArgumentException("Invalid lab academic credential");
-        return builder.routes().route("academic-access-check", route -> route.path("/api/v1/access/check")
+        String[] paths = categories ? new String[]{"/api/v1/access/check", "/api/v1/categories"}
+                : new String[]{"/api/v1/access/check"};
+        return builder.routes().route("academic-read", route -> route.path(paths)
                 .and().method(HttpMethod.GET).filters(f -> f.filter((exchange, chain) -> {
                     var uri = exchange.getRequest().getURI();
                     if (!"http".equals(uri.getScheme()) || !"localhost".equals(uri.getHost())
-                            || uri.getPort() != 18083 || uri.getRawQuery() != null) {
+                            || uri.getPort() != 18083
+                            || ("/api/v1/access/check".equals(uri.getPath()) && uri.getRawQuery() != null)) {
                         exchange.getResponse().setStatusCode(HttpStatus.BAD_REQUEST);
                         return exchange.getResponse().setComplete();
                     }
@@ -38,7 +42,7 @@ class AcademicAccessRoutes {
                         headers.set("X-LMS-Gateway-Academic-Secret", secret);
                     }).build();
                     return chain.filter(exchange.mutate().request(request).build());
-                }).removeResponseHeader("Set-Cookie")).metadata("response-timeout", 20000)
+                }).removeResponseHeader("Set-Cookie")).metadata("response-timeout", 40000)
                 .uri(academic)).build();
     }
 }
