@@ -3,6 +3,8 @@ spring:
     name: api-gateway
   cloud:
     gateway:
+    auth-enabled: ${LMS_GATEWAY_AUTH_ENABLED:false}
+    identity-secret: ${LMS_GATEWAY_IDENTITY_SECRET:}
       server:
         webflux:
           httpclient:

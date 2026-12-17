@@ -21,13 +21,32 @@ public class GatewaySecurityConfiguration {
     }
 
     @Bean
-    SecurityWebFilterChain gatewaySecurity(ServerHttpSecurity http) {
+    SecurityWebFilterChain gatewaySecurity(ServerHttpSecurity http,
+            @org.springframework.beans.factory.annotation.Value("${lms.gateway.auth-enabled:false}") boolean authEnabled) {
         return http
-                .authorizeExchange(auth -> auth
-                        .pathMatchers(HttpMethod.GET, "/actuator/health",
-                                "/actuator/health/liveness", "/actuator/health/readiness",
-                                "/health/academic", "/health/identity").permitAll()
-                        .anyExchange().denyAll())
+                .authorizeExchange(auth -> {
+                    auth.pathMatchers(HttpMethod.GET, "/actuator/health",
+                            "/actuator/health/liveness", "/actuator/health/readiness",
+                            "/health/academic", "/health/identity").permitAll();
+                    if (authEnabled) {
+                        auth.pathMatchers(HttpMethod.GET, "/auth/lab/start", "/auth/lab/callback",
+                                "/auth/lab/verified", "/auth/lab/denied", "/auth/lab/session").permitAll();
+                        auth.pathMatchers(HttpMethod.POST, "/auth/lab/logout").permitAll();
+                    }
+                    auth.anyExchange().denyAll();
+                })
+                // Identity applies exact Origin/custom-header CSRF guard on this single route.
+                .csrf(csrf -> csrf.requireCsrfProtectionMatcher(exchange -> {
+                    var request = exchange.getRequest();
+                    if (authEnabled && HttpMethod.POST.equals(request.getMethod())
+                            && "/auth/lab/logout".equals(request.getPath().value())) {
+                        return org.springframework.security.web.server.util.matcher.ServerWebExchangeMatcher.MatchResult.notMatch();
+                    }
+                    return java.util.Set.of(HttpMethod.GET, HttpMethod.HEAD, HttpMethod.TRACE, HttpMethod.OPTIONS)
+                            .contains(request.getMethod())
+                            ? org.springframework.security.web.server.util.matcher.ServerWebExchangeMatcher.MatchResult.notMatch()
+                            : org.springframework.security.web.server.util.matcher.ServerWebExchangeMatcher.MatchResult.match();
+                }))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusServerEntryPoint(HttpStatus.FORBIDDEN)))
                 .securityContextRepository(NoOpServerSecurityContextRepository.getInstance())
                 .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
