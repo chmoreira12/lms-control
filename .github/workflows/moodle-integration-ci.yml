@@ -19,6 +19,8 @@ on:
       - 'tests/containers/moodle_gateway_flow.py'
       - 'tests/containers/moodle_categories_flow.py'
       - 'tests/containers/moodle_categories_extended.py'
+      - 'tests/containers/moodle_category_writes.py'
+      - 'tests/containers/moodle_category_write_ui.py'
       - 'tests/containers/moodle_session_handles.py'
       - 'tests/containers/run_gateway_live.sh'
       - 'tests/containers/issue_identity_grant.py'
@@ -46,6 +48,8 @@ on:
       - 'tests/containers/moodle_gateway_flow.py'
       - 'tests/containers/moodle_categories_flow.py'
       - 'tests/containers/moodle_categories_extended.py'
+      - 'tests/containers/moodle_category_writes.py'
+      - 'tests/containers/moodle_category_write_ui.py'
       - 'tests/containers/moodle_session_handles.py'
       - 'tests/containers/run_gateway_live.sh'
       - 'tests/containers/issue_identity_grant.py'
@@ -63,7 +67,7 @@ permissions:
 jobs:
   live-moodle:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -101,6 +105,7 @@ jobs:
       - name: Start isolated Moodle
         env:
           LMS_CATEGORY_READ_ENABLED: 'true'
+          LMS_CATEGORY_WRITE_ENABLED: 'true'
         run: |
           docker compose config --quiet
           docker compose up -d --wait --wait-timeout 180 moodle-db
@@ -154,9 +159,10 @@ jobs:
           mvn -B -ntp -Dtest=IdentityMoodleLiveTest,IdentityBrowserLiveTest test
           # Separate JVMs prevent two defined-port Spring contexts sharing port 18082.
           mvn -B -ntp -Dtest=CentralSessionLiveTest test
-      - name: Verify live Gateway, category isolation and Angular UI
+      - name: Verify live Gateway, category reads, writes, audit and Angular UI
         env:
           LMS_CATEGORY_READ_ENABLED: 'true'
+          LMS_CATEGORY_WRITE_ENABLED: 'true'
           LMS_UI_TEST: 'true'
         run: bash tests/containers/run_gateway_live.sh
       - name: Clean disposable lab

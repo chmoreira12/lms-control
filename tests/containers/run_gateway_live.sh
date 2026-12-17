@@ -27,3 +27,11 @@ if [[ "${LMS_UI_TEST:-false}" == true ]]; then
   docker compose -f compose.yaml -f compose.apps.yaml -f compose.ci.yaml -f compose.auth.yaml -f compose.ui.yaml up -d --no-build --wait --wait-timeout 240 api-gateway
   python3 tests/containers/moodle_frontend_flow.py
 fi
+
+if [[ "${LMS_CATEGORY_WRITE_ENABLED:-false}" == true ]]; then
+  test "${LMS_UI_TEST:-false}" = true
+  docker compose exec -T moodle sh -c 'test "$LMS_CATEGORY_WRITE_ENABLED" = true'
+  # UI is now active. The HTTP authorize helper only inspects callback response, so it remains valid.
+  python3 tests/containers/moodle_category_writes.py
+  python3 tests/containers/moodle_category_write_ui.py
+fi
