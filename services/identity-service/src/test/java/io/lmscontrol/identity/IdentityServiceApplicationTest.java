@@ -61,7 +61,7 @@ class IdentityServiceApplicationTest {
 
     @Test
     void identityAndAdministrativeRoutesAreDeniedUntilAuthenticationIsImplemented() throws Exception {
-        for (String path : new String[]{"/api/v1/auth/session", "/api/v1/auth/exchange", "/auth/lab/start", "/auth/lab/callback", "/actuator/env", "/actuator/prometheus"}) {
+        for (String path : new String[]{"/api/v1/auth/session", "/api/v1/auth/exchange", "/auth/lab/start", "/auth/lab/callback", "/auth/lab/session", "/auth/lab/logout", "/actuator/env", "/actuator/prometheus"}) {
             assertThat(get(path).statusCode()).isEqualTo(403);
         }
     }
