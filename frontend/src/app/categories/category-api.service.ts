@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import { Category, CategoryPage } from './category.model';
+import { CategoryCommand, CategoryOperation, parseOperation } from './category-operation.model';
 
 export type SessionScope = 'system' | 'category';
 export class AccessDenied extends Error {}
@@ -55,6 +56,34 @@ export class CategoryApi {
     }
     // Never show an incomplete tree as a successful full result.
     throw new Error('Category page limit exceeded');
+  }
+
+  async operationHistory(): Promise<readonly CategoryOperation[] | null> {
+    try {
+      const result = await this.get('/api/v1/categories/operations');
+      if (!Array.isArray(result) || result.length > 50) throw new Error('Invalid history');
+      return result.map(parseOperation);
+    } catch (error) {
+      // A disabled write route must not break the validated read-only workspace.
+      if (error instanceof AccessDenied) return null;
+      throw error;
+    }
+  }
+
+  async mutate(command: CategoryCommand): Promise<CategoryOperation> {
+    const result = await firstValueFrom(this.http.post<unknown>('/api/v1/categories/operations', command, {
+      headers: new HttpHeaders({ 'X-LMS-CSRF': 'category-write' }),
+    }).pipe(timeout(65_000)));
+    const receipt = parseOperation(result);
+    if (receipt.operationId !== command.operationId || receipt.action !== command.action)
+      throw new Error('Mismatched operation receipt');
+    return receipt;
+  }
+
+  async reconcile(id: string): Promise<CategoryOperation> {
+    const result = parseOperation(await this.get('/api/v1/categories/operations?operationId=' + encodeURIComponent(id)));
+    if (result.operationId !== id) throw new Error('Mismatched operation receipt');
+    return result;
   }
 
   async logout(): Promise<void> {

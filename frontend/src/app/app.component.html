@@ -22,7 +22,7 @@
     <main>
       <div class="heading">
         <div><p class="eyebrow">ORGANIZAÇÃO ACADÊMICA</p><h1>Categorias</h1><p>Consulte a estrutura de categorias e subcategorias do Moodle.</p></div>
-        @if (state() === 'ready') { <button class="secondary" (click)="refresh()">↻ Atualizar</button> }
+        @if (state() === 'ready') { <button class="secondary" (click)="refresh()" [disabled]="writing()">↻ Atualizar</button> }
       </div>
       @if (state() === 'loading') {
         <section class="state-panel" aria-live="polite"><div class="spinner"></div><h2>Consultando o Moodle</h2><p>Verificando a sessão e as permissões de acesso.</p></section>
@@ -36,8 +36,52 @@
           <section><span>Visíveis</span><strong>{{ visibleCount() }}</strong><small>Visibilidade no Moodle</small></section>
           <section><span>Ocultas</span><strong>{{ hiddenCount() }}</strong><small>Dentro do seu acesso</small></section>
         </div>
+        @if (history() !== null) {
+          <section class="category-panel operation-panel" aria-labelledby="operation-title">
+            <div class="panel-heading"><div><h2 id="operation-title">Gerenciar categorias</h2><p>Alterações reais no Moodle, sujeitas às permissões atuais.</p></div></div>
+            <div class="operation-actions">
+              <button class="primary" (click)="openOperation('CREATE')" [disabled]="writing()">Nova categoria</button>
+              <button class="secondary" (click)="openOperation('RENAME')" [disabled]="writing() || !items().length">Editar nome</button>
+              @if (scope() === 'system') {
+                <button class="secondary" (click)="openOperation('MOVE')" [disabled]="writing() || !items().length">Mover categoria</button>
+                <button class="secondary" (click)="openOperation('VISIBILITY')" [disabled]="writing() || !items().length">Alterar visibilidade</button>
+              }
+            </div>
+            @if (action(); as selectedAction) {
+              <div class="operation-form" role="group" [attr.aria-label]="actionLabel[selectedAction]">
+                <h3>{{ actionLabel[selectedAction] }}</h3>
+                @if (selectedAction !== 'CREATE') {
+                  <label>Categoria<select aria-label="Categoria" (change)="selectTarget($any($event.target).value)" [disabled]="writing()"><option value="">Selecione</option>
+                    @for (item of items(); track item.id) {<option [value]="item.id">{{ item.name }} (#{{ item.id }})</option>}
+                  </select></label>
+                }
+                @if (selectedAction === 'CREATE' || selectedAction === 'MOVE') {
+                  <label>Categoria pai<select aria-label="Categoria pai" [value]="parentId() === null ? '' : parentId()" (change)="selectParent($any($event.target).value)" [disabled]="writing()"><option value="">Selecione</option>
+                    @if (scope() === 'system') {<option value="0">Raiz do Moodle</option>}
+                    @for (item of items(); track item.id) {<option [value]="item.id" [disabled]="selectedAction === 'MOVE' && item.id === targetId()">{{ item.name }} (#{{ item.id }})</option>}
+                  </select></label>
+                }
+                @if (selectedAction === 'CREATE' || selectedAction === 'RENAME') {
+                  <label>Nome da categoria<input aria-label="Nome da categoria" maxlength="100" [value]="categoryName()" (input)="categoryName.set($any($event.target).value); confirmed.set(false)" [disabled]="writing()"></label>
+                }
+                @if (selectedAction === 'VISIBILITY') {
+                  <label>Visibilidade<select aria-label="Nova visibilidade" [value]="desiredVisibility() ? 'true' : 'false'" (change)="desiredVisibility.set($any($event.target).value === 'true'); confirmed.set(false)" [disabled]="writing()"><option value="true">Visível</option><option value="false">Oculta</option></select></label>
+                }
+                @if (selectedAction === 'MOVE' || selectedAction === 'VISIBILITY') {
+                  <p class="operation-warning">A alteração pode afetar subcategorias, cursos e permissões herdadas.</p>
+                }
+                <label class="confirmation"><input type="checkbox" [checked]="confirmed()" (change)="confirmed.set($any($event.target).checked)" [disabled]="writing()"> Confirmo a alteração no Moodle.</label>
+                <div class="actions"><button class="primary" [disabled]="!canSubmit()" (click)="submitOperation()">{{ writing() ? 'Processando...' : 'Confirmar alteração' }}</button><button class="secondary" [disabled]="writing()" (click)="action.set(null)">Cancelar</button></div>
+              </div>
+            }
+            @if (operationNotice()) {
+              <p class="operation-notice" role="status">{{ operationNotice() }}</p>
+              @if (unresolvedId(); as pending) {<button class="secondary" (click)="checkOperation(pending)" [disabled]="writing()">Consultar resultado {{ pending.slice(0,8) }}</button>}
+            }
+          </section>
+        }
         <section class="category-panel" aria-labelledby="tree-title">
-          <div class="panel-heading"><div><h2 id="tree-title">Estrutura de categorias</h2><p>Somente contextos autorizados para sua sessão.</p></div><span class="read-only">Somente leitura</span></div>
+          <div class="panel-heading"><div><h2 id="tree-title">Estrutura de categorias</h2><p>Somente contextos autorizados para sua sessão.</p></div><span class="read-only">{{ history() === null ? "Somente leitura" : "Gerenciamento" }}</span></div>
           <div class="toolbar"><label class="search"><span aria-hidden="true">⌕</span><input type="search" aria-label="Buscar categorias" placeholder="Buscar por nome..." [value]="query()" (input)="query.set($any($event.target).value)"></label><div class="actions"><button class="secondary" (click)="expandAll()" [disabled]="!!query().trim()">Expandir</button><button class="secondary" (click)="collapseAll()" [disabled]="!!query().trim()">Recolher</button></div></div>
           <div class="table-header"><span>Nome da categoria</span><span>Visibilidade</span></div>
           @for (row of rows(); track row.category.id) {
@@ -55,6 +99,16 @@
           }
           <footer class="panel-footer">{{ rows().length }} de {{ items().length }} registros exibidos · Atualize para conferir novamente as permissões.</footer>
         </section>
+        @if (history(); as operations) {
+          <section class="category-panel history-panel" aria-labelledby="history-title">
+            <div class="panel-heading"><div><h2 id="history-title">Histórico das minhas operações</h2><p>Últimas 50 operações. Consultar um resultado não repete a escrita.</p></div></div>
+            @for (entry of operations; track entry.operationId) {
+              <div class="operation-history-row"><div><strong>{{ actionLabel[entry.action] }}</strong><small>{{ entry.operationId }} · {{ entry.createdAt }}</small></div><span>{{ statusLabel[entry.status] }}</span>
+                @if (entry.status === 'UNKNOWN' || entry.status === 'PENDING') {<button class="secondary" [disabled]="writing()" (click)="checkOperation(entry.operationId)">Consultar</button>}
+              </div>
+            } @empty {<p class="empty">Nenhuma operação registrada.</p>}
+          </section>
+        }
       }
     </main>
   </div>
