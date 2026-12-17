@@ -7,7 +7,10 @@ describe('category authority client', () => {
   beforeEach(() => TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting()],
   }));
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  afterEach(() => {
+    try { TestBed.inject(HttpTestingController).verify(); }
+    finally { TestBed.resetTestingModule(); }
+  });
 
   it('reads all pages using the last authorized cursor', async () => {
     const api = TestBed.inject(CategoryApi);
@@ -17,8 +20,8 @@ describe('category authority client', () => {
       id: i + 1, parentId: null, name: 'Category', visible: true,
     }));
     http.expectOne('/api/v1/categories').flush({ items, nextAfter: 50 });
-    await Promise.resolve();
-    http.expectOne('/api/v1/categories?after=50').flush({
+    const next = await vi.waitFor(() => http.expectOne('/api/v1/categories?after=50'));
+    next.flush({
       items: [{ id: 51, parentId: 1, name: 'Child', visible: false }], nextAfter: null,
     });
     expect((await result).length).toBe(51);
