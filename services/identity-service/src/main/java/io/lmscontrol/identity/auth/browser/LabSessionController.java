@@ -19,15 +19,17 @@ import org.springframework.web.bind.annotation.RestController;
 final class LabSessionController {
     private final CentralSessionService sessions;
     private final SessionRevoker revoker;
+    private final LabBrowserBoundary boundary;
 
-    LabSessionController(CentralSessionService sessions, SessionRevoker revoker) {
+    LabSessionController(CentralSessionService sessions, SessionRevoker revoker, LabBrowserBoundary boundary) {
         this.sessions = sessions;
         this.revoker = revoker;
+        this.boundary = boundary;
     }
 
     @GetMapping("/auth/lab/session")
     ResponseEntity<?> session(HttpServletRequest request) {
-        if (!LabSessionCookies.canonical(request) || request.getQueryString() != null) {
+        if (!boundary.accepts(request) || request.getQueryString() != null) {
             return ResponseEntity.badRequest().headers(headers()).build();
         }
         try {
@@ -45,8 +47,8 @@ final class LabSessionController {
     @PostMapping("/auth/lab/logout")
     ResponseEntity<Void> logout(HttpServletRequest request) {
         // Exact single Origin and non-simple custom header; no CORS is enabled.
-        if (!LabSessionCookies.canonical(request) || request.getQueryString() != null
-                || !Collections.list(request.getHeaders("Origin")).equals(java.util.List.of(LabSessionCookies.ORIGIN))
+        if (!boundary.accepts(request) || request.getQueryString() != null
+                || !Collections.list(request.getHeaders("Origin")).equals(java.util.List.of(boundary.origin()))
                 || !Collections.list(request.getHeaders("X-LMS-CSRF")).equals(java.util.List.of("logout"))) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).headers(headers()).build();
         }
@@ -66,9 +68,9 @@ final class LabSessionController {
         return headers;
     }
 
-    private static HttpHeaders clear() {
+    private HttpHeaders clear() {
         var headers = headers();
-        headers.add(HttpHeaders.SET_COOKIE, LabSessionCookies.cookie("", 0).toString());
+        headers.add(HttpHeaders.SET_COOKIE, LabSessionCookies.cookie("", 0, boundary.gateway()).toString());
         return headers;
     }
 }

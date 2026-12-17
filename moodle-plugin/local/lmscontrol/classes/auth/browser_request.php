@@ -7,6 +7,12 @@ defined('MOODLE_INTERNAL') || die();
 final class browser_request {
     public const CALLBACK = 'http://localhost:18082/auth/lab/callback';
 
+    public const EDGE_CALLBACK = 'http://localhost:18083/auth/lab/callback';
+
+    public static function callback(array $fields): string {
+        return ($fields['edge'] ?? '') === 'gateway' ? self::EDGE_CALLBACK : self::CALLBACK;
+    }
+
     public static function valid(array $fields, string $secret): bool {
         foreach (['state', 'challenge', 'expires', 'signature'] as $name) {
             if (!isset($fields[$name]) || !is_string($fields[$name])) {
@@ -24,8 +30,14 @@ final class browser_request {
         if ($expiry <= $now || $expiry > $now + 185) {
             return false;
         }
+        if (array_key_exists('edge', $fields) && $fields['edge'] !== 'gateway') {
+            return false;
+        }
         $message = "lmscontrol-browser-v1\n" . $fields['state'] . "\n"
             . $fields['challenge'] . "\n" . $fields['expires'];
+        if (isset($fields['edge'])) {
+            $message .= "\nedge=gateway";
+        }
         return hash_equals(hash_hmac('sha256', $message, $secret), $fields['signature']);
     }
 }

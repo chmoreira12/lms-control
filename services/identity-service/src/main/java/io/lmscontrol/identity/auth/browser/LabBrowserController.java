@@ -32,24 +32,26 @@ final class LabBrowserController {
     private final BrowserAuthorizationRequest authorization;
     private final ObjectProvider<CentralSessionService> sessions;
     private final SessionRevoker revoker;
+    private final LabBrowserBoundary boundary;
 
     LabBrowserController(LoginTransactionService transactions, SessionRevalidator revalidator,
             @Value("${lms.bridge.secret}") String secret,
-            ObjectProvider<CentralSessionService> sessions, SessionRevoker revoker) {
+            ObjectProvider<CentralSessionService> sessions, SessionRevoker revoker, LabBrowserBoundary boundary) {
         this.transactions = transactions;
         this.revalidator = revalidator;
         this.authorization = new BrowserAuthorizationRequest(secret);
         this.sessions = sessions;
         this.revoker = revoker;
+        this.boundary = boundary;
     }
 
     @GetMapping("/auth/lab/start")
     ResponseEntity<Void> start(HttpServletRequest request) {
-        if (!canonical(request) || request.getQueryString() != null) {
+        if (!boundary.accepts(request) || request.getQueryString() != null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).headers(headers()).build();
         }
         var pending = transactions.begin();
-        var target = authorization.authorize(pending.state(), pending.challenge(), Instant.now().plusSeconds(180));
+        var target = authorization.authorize(pending.state(), pending.challenge(), Instant.now().plusSeconds(180), boundary.gateway());
         var headers = headers();
         headers.setLocation(target);
         headers.add(HttpHeaders.SET_COOKIE, cookie(pending.browserBinding(), 180).toString());
@@ -58,7 +60,7 @@ final class LabBrowserController {
 
     @GetMapping(CALLBACK)
     ResponseEntity<Void> callback(HttpServletRequest request) {
-        if (!canonical(request)) {
+        if (!boundary.accepts(request)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).headers(headers()).build();
         }
         boolean verified = false;
@@ -92,7 +94,7 @@ final class LabBrowserController {
         if (verified) headers.add(HttpHeaders.SET_COOKIE, cookie("", 0).toString());
         if (issued != null) {
             long seconds = Math.max(0, Duration.between(Instant.now(), issued.expiresAt()).toSeconds());
-            headers.add(HttpHeaders.SET_COOKIE, LabSessionCookies.cookie(issued.token(), seconds).toString());
+            headers.add(HttpHeaders.SET_COOKIE, LabSessionCookies.cookie(issued.token(), seconds, boundary.gateway()).toString());
         }
         return ResponseEntity.status(HttpStatus.SEE_OTHER).headers(headers).build();
     }
@@ -109,18 +111,14 @@ final class LabBrowserController {
         return result(request, "Autorizacao nao confirmada. Inicie uma nova transacao.");
     }
 
-    private static ResponseEntity<String> result(HttpServletRequest request, String message) {
-        if (!canonical(request) || request.getQueryString() != null) {
+    private ResponseEntity<String> result(HttpServletRequest request, String message) {
+        if (!boundary.accepts(request) || request.getQueryString() != null) {
             return ResponseEntity.badRequest().headers(headers()).build();
         }
         return ResponseEntity.ok().headers(headers())
                 .contentType(org.springframework.http.MediaType.TEXT_PLAIN).body(message);
     }
 
-    private static boolean canonical(HttpServletRequest request) {
-        return "http".equals(request.getScheme()) && "localhost".equals(request.getServerName())
-                && request.getServerPort() == 18082;
-    }
 
     private static ResponseCookie cookie(String value, int maxAge) {
         // Secure is intentionally false ONLY for loopback HTTP lab; production flow must use TLS.

@@ -18,15 +18,17 @@ final class BrowserAuthorizationRequest {
         this.secret = secret;
     }
 
-    URI authorize(String state, String challenge, Instant expiry) {
+    URI authorize(String state, String challenge, Instant expiry, boolean gateway) {
         String seconds = Long.toString(expiry.getEpochSecond());
         String message = "lmscontrol-browser-v1\n" + state + "\n" + challenge + "\n" + seconds;
+        if (gateway) message += "\nedge=gateway";
         try {
             var mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.US_ASCII), "HmacSHA256"));
             String signature = HexFormat.of().formatHex(mac.doFinal(message.getBytes(StandardCharsets.US_ASCII)));
             return URI.create("http://moodle.test:18080/local/lmscontrol/authorize.php?state=" + state
-                    + "&challenge=" + challenge + "&expires=" + seconds + "&signature=" + signature);
+                    + "&challenge=" + challenge + "&expires=" + seconds + "&signature=" + signature
+                    + (gateway ? "&edge=gateway" : ""));
         } catch (java.security.GeneralSecurityException ex) {
             throw new IllegalStateException("Cannot sign lab authorization request", ex);
         }
