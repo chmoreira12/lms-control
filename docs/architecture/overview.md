@@ -61,3 +61,6 @@ compose.yaml
 ```
 
 Each service is independently buildable/deployable (Maven pom, Dockerfile, owned migrations). Within services use package-by-feature and application/domain/adapter boundaries where valuable. No shared JPA entities or shared business library coupling deployments. Version contracts; use synthetic data and live disposable Moodle for acceptance. Deliver vertical slices, not all services as empty shells.
+
+## Gateway authentication increment (lab)
+The direct central session lifecycle is validated. Optional signed Gateway callback audience and narrowly scoped credential-authenticated calls now connect Gateway, Identity and Academic. Academic resolves the browser session against Identity, which checks Moodle live; the only new Academic route is an identity-only diagnostic. No target authorization or data access yet. See [gateway-auth](../security/gateway-auth.md). New CI pending.

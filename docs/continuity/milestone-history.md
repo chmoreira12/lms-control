@@ -129,3 +129,12 @@ Append chronological entries after significant milestones; preserve prior entrie
 - 2c46d198448ca8e958e023dc453c02dcd569b9c2: lab-only central cookie issuance/rotation, live status, CSRF-guarded local-first logout and tests.
 - 95313d61d09c6af07f0e47d52cfa7efa1ff3b69e: HTTP and Chromium central lifecycle tests/CI.
 - New 49937465178/49937465059/49937465039 pending when checked. No full new runtime pass claimed. Owner approved larger coherent batches with granular commits, recorded in AGENTS.md. Next: validate then Gateway/internal auth and target permission checks. No protected business route or institutional deployment.
+
+## 2026-12-16 — Central sessions accepted; Gateway and internal actor resolution
+- Backend CI 49937465178 passed all four jobs and CentralSessionServiceTest 8/8. Moodle Integration CI 49937465039 passed IdentityMoodleLiveTest 2/2, IdentityBrowserLiveTest 2/2 and CentralSessionLiveTest 2/2, with no failures/errors/skips. Infrastructure CI 49937465059 passed explicit authenticated handle revocation and regression. Direct lab central session lifecycle accepted.
+- 287402300810b19673b980b8ff9225679574dc91: signed fixed Gateway callback audience and authenticated edge boundary.
+- b4e2be116cfa5d75fe865b23008aac20cc4d9256: exact Gateway browser routes, sanitized headers, scoped credential.
+- 9e9350fe9495aa6fa5e3d7627c74494aade50d5b: private Academic actor resolution in Identity.
+- 0feb720621128c440ee5b4269a5d6a2f500a49f7: identity-only Academic access diagnostic, resource credential and Gateway route.
+- 1df006c5c4c0fa7b029c4f00294791ffbde99614: optional Compose auth overlay and actual HTTP/Chromium live test.
+- Backend 49939072813 failed Gateway compilation (Spring 7 HttpHeaders.keySet), other two services passed, network skipped. 718001fa4ad5d9e36f68b5643a20ccd90cb82fc6 fixes headerNames and inbound forwarded origin handling. New 49939391115/49939391133/49939266765 pending. No new acceptance claimed. Next verify then category context authorization, no academic records exposed.

@@ -1,7 +1,7 @@
 # Central session lifecycle — opt-in disposable lab
 
 ## Acceptance history
-Backend CI 49936005755 passed all four jobs; CentralSessionServiceTest ran 6/6 with no failures/errors/skips. Moodle Integration CI 49936005528 passed IdentityMoodleLiveTest 2/2 and IdentityBrowserLiveTest 2/2 (including Chromium), zero failures/errors/skips. Infrastructure CI 49935826307 passed. The narrow CSP correction and internal session foundation are accepted. Backend CI 49937083703 also passed the isolated remote revocation increment d25ae58; full live revocation and session HTTP acceptance are pending.
+Backend CI 49936005755 passed all four jobs; CentralSessionServiceTest ran 6/6 with no failures/errors/skips. Moodle Integration CI 49936005528 passed IdentityMoodleLiveTest 2/2 and IdentityBrowserLiveTest 2/2 (including Chromium), zero failures/errors/skips. Infrastructure CI 49935826307 passed. The narrow CSP correction and internal session foundation are accepted. Backend CI 49937083703 also passed the isolated remote revocation increment d25ae58; Backend CI 49937465178 passed all four jobs and CentralSessionServiceTest 8/8. Moodle Integration CI 49937465039 passed IdentityMoodleLiveTest 2/2, IdentityBrowserLiveTest 2/2 and CentralSessionLiveTest 2/2, with no failures/errors/skips. Infrastructure CI 49937465059 passed explicit authenticated handle revocation and regression. Direct lab central session lifecycle accepted.
 
 ## Study by commit
 - e2a4507: Flyway V2 central_session, opaque random 256-bit token, SHA-256 digest persistence, authority-bound expiration, internal lifecycle and six PostgreSQL tests. Accepted.
@@ -34,7 +34,7 @@ unset LMS_BRIDGE_SECRET
 
 The new live test enables all three flags and binds 127.0.0.1:18082. Run separately from IdentityBrowserLiveTest to avoid a defined-port context conflict. HTTP tests check anonymous, rotation and old token denial, CSRF and method denial, logout/idempotency, preservation of Moodle login, category manager, Moodle logout and blocked academic API. Chromium tests exercise real consent navigation and cookie rotation, then use the browser context API request for logout and verify denial. The prior marker-only tests still run separately. No credentials or browser traces in logs. Eight internal PostgreSQL scenarios include remote failure after local deletion and single remote revocation call.
 
-New [Backend CI](https://github.com/chmoreira12/lms-control/actions/runs/49937465178), [Infrastructure CI](https://github.com/chmoreira12/lms-control/actions/runs/49937465059), [Moodle Integration CI](https://github.com/chmoreira12/lms-control/actions/runs/49937465039) queued/in progress at checkpoint. New HTTP/Chromium lifecycle and remote revocation acceptance not yet confirmed.
+New [Backend CI](https://github.com/chmoreira12/lms-control/actions/runs/49937465178), [Infrastructure CI](https://github.com/chmoreira12/lms-control/actions/runs/49937465059), [Moodle Integration CI](https://github.com/chmoreira12/lms-control/actions/runs/49937465039) completed successfully; direct lab session lifecycle accepted.
 
 ## Next
-Verify CI and correct failures; then move to a single canonical Gateway entrypoint, trusted internal service authentication, server-derived actor context and mandatory live revalidation. Do not expose academic operations before target capability checks. Phase 05 remains open.
+See [gateway-auth.md](gateway-auth.md) for the next committed optional Gateway mode. Direct mode remains available for regression tests; Gateway mode has a different fixed origin and cookie path. New integrated validation pending. Do not expose academic operations before target capability checks. Phase 05 remains open.
