@@ -122,3 +122,10 @@ Append chronological entries after significant milestones; preserve prior entrie
 - 32b5b59650dfd4a0a72d822c9c2b2ba822cd0d71: sanitized phase diagnostics and HTTP CSP assertion.
 - e2a4507061ec120840d95f685389065fb36e9ac5: V2 private central session persistence, internal opaque token lifecycle/revalidation/local logout and six PostgreSQL tests; no HTTP activation.
 - New backend 49936005755, live 49936005528 and infra 49935826307 pending when queried. No new pass claimed. Next: validate, then cookie/session/logout HTTP, remote revocation and internal auth. No protected academic routes.
+
+## 2026-12-16 — Chromium and session foundation accepted; opt-in session HTTP and revocation
+- Backend CI 49936005755 passed all four jobs; CentralSessionServiceTest ran 6/6 with no failures/errors/skips. Moodle Integration CI 49936005528 passed IdentityMoodleLiveTest 2/2 and IdentityBrowserLiveTest 2/2 (including Chromium), zero failures/errors/skips. Infrastructure CI 49935826307 passed. The narrow CSP correction and internal session foundation are accepted. Backend CI 49937083703 also passed the isolated remote revocation increment d25ae58; full live revocation and session HTTP acceptance are pending.
+- d25ae58c96993becd021689c62e65f184cf195e6: remote handle revocation, authenticated backchannel, isolated and live tests.
+- 2c46d198448ca8e958e023dc453c02dcd569b9c2: lab-only central cookie issuance/rotation, live status, CSRF-guarded local-first logout and tests.
+- 95313d61d09c6af07f0e47d52cfa7efa1ff3b69e: HTTP and Chromium central lifecycle tests/CI.
+- New 49937465178/49937465059/49937465039 pending when checked. No full new runtime pass claimed. Owner approved larger coherent batches with granular commits, recorded in AGENTS.md. Next: validate then Gateway/internal auth and target permission checks. No protected business route or institutional deployment.
