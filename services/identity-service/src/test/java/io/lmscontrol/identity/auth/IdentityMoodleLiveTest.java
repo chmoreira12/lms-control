@@ -29,6 +29,7 @@ class IdentityMoodleLiveTest {
 
     @Autowired LoginTransactionService transactions;
     @Autowired SessionRevalidator revalidator;
+    @Autowired SessionRevoker revoker;
 
     @Test
     void javaOwnedPkceTransactionRedeemsActualManagerAndCannotBeReused() throws Exception {
@@ -41,6 +42,11 @@ class IdentityMoodleLiveTest {
             assertThat(actor.userId()).isPositive();
             assertThat(actor.scope()).isEqualTo(scope);
             revalidator.verify(actor);
+            revoker.revoke(actor.handle());
+            revoker.revoke(actor.handle());
+            assertThatThrownBy(() -> revalidator.verify(actor))
+                    .isInstanceOfSatisfying(GrantExchangeException.class,
+                            ex -> assertThat(ex.kind()).isEqualTo(GrantExchangeException.Kind.INVALID_GRANT));
             var invalid = new RedeemedActor(actor.userId(), actor.scope(), "0".repeat(64), actor.expiresAt());
             assertThatThrownBy(() -> revalidator.verify(invalid))
                     .isInstanceOfSatisfying(GrantExchangeException.class,

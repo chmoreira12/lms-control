@@ -142,6 +142,23 @@ class MoodleGrantClientTest {
         assertThat(calls.get()).isZero();
     }
 
+    @Test
+    void revokesOnlyThroughFixedBackchannel() {
+        var actor = actor();
+        respondAt("/local/lmscontrol/revoke.php", 200, "{\"revoked\":true}");
+        client().revoke(actor.handle());
+        assertThat(received.get()).contains("POST", SECRET, "handle=" + actor.handle())
+                .doesNotContain("Cookie=", "query=");
+        assertThat(calls.get()).isEqualTo(1);
+    }
+
+    @Test
+    void rejectsUnconfirmedRevocation() {
+        respondAt("/local/lmscontrol/revoke.php", 200, "{\"revoked\":false}");
+        assertThatThrownBy(() -> client().revoke(actor().handle()))
+                .isInstanceOfSatisfying(GrantExchangeException.class, ex -> assertThat(ex.kind()).isEqualTo(INVALID_RESPONSE));
+    }
+
     private MoodleGrantClient client() {
         return new MoodleGrantClient(origin, SECRET, Duration.ofSeconds(2), Duration.ofSeconds(2), true);
     }

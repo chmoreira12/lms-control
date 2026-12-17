@@ -52,6 +52,25 @@ final class session_handles {
         return $actor + ['handle' => $handle, 'expires_at' => $expiry];
     }
 
+    /** Idempotent revocation; does not end the original Moodle browser session. */
+    public static function revoke(string $handle): bool {
+        global $DB;
+        if (!preg_match('/\A[a-f0-9]{64}\z/', $handle)) {
+            return false;
+        }
+        $hash = hash('sha256', $handle);
+        $lock = \core\lock\lock_config::get_lock_factory('local_lmscontrol_handles')->get_lock($hash, 5);
+        if (!$lock) {
+            return false;
+        }
+        try {
+            $DB->delete_records(self::TABLE, ['handlehash' => $hash]);
+            return true;
+        } finally {
+            $lock->release();
+        }
+    }
+
     /** Point-in-time check: no extension or cached positive authorization. */
     public static function validate(string $handle): ?array {
         global $DB;

@@ -61,6 +61,15 @@ def main():
     check(expired, 403)
     print("Handle: persisted expiry enforced")
 
+    explicit = acquire(other, other_key)
+    assert request("revoke", {"handle": explicit["handle"]}, secret="0" * 64)[0] == 401
+    check(explicit)
+    for _ in range(2):
+        assert request("revoke", {"handle": explicit["handle"]}, secret=SECRET) == (200, {"revoked": True})
+    check(explicit, 403)
+    check(acquire(other, other_key))
+    print("Handle: explicit authenticated revocation is idempotent and preserves Moodle login")
+
     category, cat_key, _ = login("lab_manager_003")
     scoped = acquire(category, cat_key)
     check(scoped)

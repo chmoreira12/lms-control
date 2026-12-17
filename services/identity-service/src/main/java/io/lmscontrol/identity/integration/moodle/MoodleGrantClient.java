@@ -17,10 +17,11 @@ import tools.jackson.databind.json.JsonMapper;
 import static io.lmscontrol.identity.auth.GrantExchangeException.Kind.*;
 
 /** Lab bridge adapter: explicit single attempt; no automatic replay of a consumed grant. */
-public final class MoodleGrantClient implements GrantRedeemer, io.lmscontrol.identity.auth.SessionRevalidator {
+public final class MoodleGrantClient implements GrantRedeemer, io.lmscontrol.identity.auth.SessionRevalidator, io.lmscontrol.identity.auth.SessionRevoker {
     private final RestClient client;
     private final URI endpoint;
     private final URI validationEndpoint;
+    private final URI revocationEndpoint;
     private final String secret;
     private final JsonMapper json = JsonMapper.builder().build();
 
@@ -44,6 +45,7 @@ public final class MoodleGrantClient implements GrantRedeemer, io.lmscontrol.ide
         }
         this.endpoint = origin.resolve("/local/lmscontrol/redeem.php");
         this.validationEndpoint = origin.resolve("/local/lmscontrol/validate.php");
+        this.revocationEndpoint = origin.resolve("/local/lmscontrol/revoke.php");
         this.secret = secret;
         var http = HttpClient.newBuilder().connectTimeout(connectTimeout)
                 .followRedirects(HttpClient.Redirect.NEVER).build();
@@ -88,6 +90,25 @@ public final class MoodleGrantClient implements GrantRedeemer, io.lmscontrol.ide
             }
         } catch (GrantExchangeException ex) {
             throw ex;
+        } catch (RuntimeException ex) {
+            throw new GrantExchangeException(INVALID_RESPONSE);
+        }
+    }
+
+    @Override
+    public void revoke(String handle) {
+        if (handle == null || !handle.matches("[a-f0-9]{64}")) {
+            throw new GrantExchangeException(INVALID_GRANT);
+        }
+        var form = new LinkedMultiValueMap<String, String>();
+        form.add("handle", handle);
+        String body = post(revocationEndpoint, form);
+        try {
+            var node = json.readTree(body);
+            if (node == null || !node.isObject() || node.size() != 1
+                    || !node.path("revoked").isBoolean() || !node.path("revoked").asBoolean()) {
+                throw new GrantExchangeException(INVALID_RESPONSE);
+            }
         } catch (RuntimeException ex) {
             throw new GrantExchangeException(INVALID_RESPONSE);
         }
