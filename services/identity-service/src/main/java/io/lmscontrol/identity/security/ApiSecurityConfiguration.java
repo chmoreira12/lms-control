@@ -25,7 +25,9 @@ public class ApiSecurityConfiguration {
     SecurityFilterChain apiSecurity(HttpSecurity http,
             @org.springframework.beans.factory.annotation.Value("${lms.bridge.enabled:false}") boolean bridge,
             @org.springframework.beans.factory.annotation.Value("${lms.bridge.browser-enabled:false}") boolean browser,
-            @org.springframework.beans.factory.annotation.Value("${lms.bridge.session-enabled:false}") boolean sessions) throws Exception {
+            @org.springframework.beans.factory.annotation.Value("${lms.bridge.session-enabled:false}") boolean sessions,
+            @org.springframework.beans.factory.annotation.Value("${lms.bridge.gateway-mode:false}") boolean gateway,
+            @org.springframework.beans.factory.annotation.Value("${lms.bridge.actor-resolution-enabled:false}") boolean resolution) throws Exception {
         return http
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(HttpMethod.GET, "/actuator/health",
@@ -38,12 +40,16 @@ public class ApiSecurityConfiguration {
                         auth.requestMatchers(HttpMethod.GET, "/auth/lab/session").permitAll();
                         auth.requestMatchers(HttpMethod.POST, "/auth/lab/logout").permitAll();
                     }
+                    if (bridge && browser && sessions && gateway && resolution) {
+                        auth.requestMatchers(HttpMethod.POST, "/internal/v1/academic/actor").permitAll();
+                    }
                     auth.anyRequest().denyAll();
                 })
                 // Only the lab logout has its own strict Origin + custom-header CSRF guard.
                 .csrf(csrf -> csrf.ignoringRequestMatchers(request ->
                         bridge && browser && sessions && "POST".equals(request.getMethod())
-                        && "/auth/lab/logout".equals(request.getServletPath())))
+                        && ("/auth/lab/logout".equals(request.getServletPath())
+                        || (gateway && resolution && "/internal/v1/academic/actor".equals(request.getServletPath())))))
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)

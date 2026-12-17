@@ -39,6 +39,8 @@ lms:
   bridge:
     enabled: ${LMS_BRIDGE_ENABLED:false}
     browser-enabled: ${LMS_BROWSER_ENABLED:false}
+    actor-resolution-enabled: ${LMS_ACTOR_RESOLUTION_ENABLED:false}
+    academic-secret: ${LMS_ACADEMIC_IDENTITY_SECRET:}
     gateway-mode: ${LMS_GATEWAY_MODE:false}
     gateway-secret: ${LMS_GATEWAY_IDENTITY_SECRET:}
     session-enabled: ${LMS_SESSION_ENABLED:false}
