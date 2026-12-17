@@ -1,0 +1,61 @@
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="/ui/" aria-label="LMS Control — início">
+      <span class="brand-symbol" aria-hidden="true">LC</span>
+      <span><strong>LMS Control</strong><small>Gestão acadêmica</small></span>
+    </a>
+    <p class="nav-label">AMBIENTE ACADÊMICO</p>
+    <nav aria-label="Menu principal">
+      <a class="nav-item active" href="/ui/" aria-current="page"><span aria-hidden="true">▤</span> Categorias</a>
+      <span class="nav-item disabled"><span aria-hidden="true">▥</span> Cursos <small>Em breve</small></span>
+      <span class="nav-item disabled"><span aria-hidden="true">♙</span> Usuários <small>Em breve</small></span>
+    </nav>
+    <div class="lab-note"><span class="status-dot"></span><div><strong>Laboratório local</strong><small>Dados de demonstração Moodle</small></div></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <span>Central administrativa <span class="separator">/</span> Categorias</span>
+      @if (state() === 'ready') {
+        <div class="user-actions"><span class="scope">{{ scope() === 'system' ? 'Gerente global' : 'Gerente de categoria' }}</span><button class="secondary" (click)="logout()">Sair</button></div>
+      }
+    </header>
+    <main>
+      <div class="heading">
+        <div><p class="eyebrow">ORGANIZAÇÃO ACADÊMICA</p><h1>Categorias</h1><p>Consulte a estrutura de categorias e subcategorias do Moodle.</p></div>
+        @if (state() === 'ready') { <button class="secondary" (click)="refresh()">↻ Atualizar</button> }
+      </div>
+      @if (state() === 'loading') {
+        <section class="state-panel" aria-live="polite"><div class="spinner"></div><h2>Consultando o Moodle</h2><p>Verificando a sessão e as permissões de acesso.</p></section>
+      } @else if (state() === 'signed-out') {
+        <section class="state-panel"><div class="state-symbol" aria-hidden="true">LC</div><h2>Acesse a central</h2><p>{{ message() }}</p><p>Primeiro, faça login no Moodle. Depois, confirme a autorização para esta central.</p><div class="actions"><a class="secondary" href="http://moodle.test:18080/my/" target="_blank" rel="noopener noreferrer">Abrir Moodle</a><a class="primary" href="/auth/lab/start">Entrar pelo Moodle</a></div></section>
+      } @else if (state() === 'error') {
+        <section class="state-panel" role="alert"><h2>Não foi possível concluir a consulta</h2><p>{{ message() }}</p><div class="actions"><button class="primary" (click)="refresh()">Tentar novamente</button><button class="secondary" (click)="logout()">Encerrar sessão</button></div></section>
+      } @else {
+        <div class="metrics" aria-label="Resumo das categorias autorizadas">
+          <section><span>Total autorizado</span><strong>{{ items().length }}</strong><small>Categorias e subcategorias</small></section>
+          <section><span>Visíveis</span><strong>{{ visibleCount() }}</strong><small>Visibilidade no Moodle</small></section>
+          <section><span>Ocultas</span><strong>{{ hiddenCount() }}</strong><small>Dentro do seu acesso</small></section>
+        </div>
+        <section class="category-panel" aria-labelledby="tree-title">
+          <div class="panel-heading"><div><h2 id="tree-title">Estrutura de categorias</h2><p>Somente contextos autorizados para sua sessão.</p></div><span class="read-only">Somente leitura</span></div>
+          <div class="toolbar"><label class="search"><span aria-hidden="true">⌕</span><input type="search" aria-label="Buscar categorias" placeholder="Buscar por nome..." [value]="query()" (input)="query.set($any($event.target).value)"></label><div class="actions"><button class="secondary" (click)="expandAll()" [disabled]="!!query().trim()">Expandir</button><button class="secondary" (click)="collapseAll()" [disabled]="!!query().trim()">Recolher</button></div></div>
+          <div class="table-header"><span>Nome da categoria</span><span>Visibilidade</span></div>
+          @for (row of rows(); track row.category.id) {
+            <div class="category-row" [attr.data-category-id]="row.category.id">
+              <div class="category-name" [style.padding-left.px]="16 + (row.depth > 12 ? 12 : row.depth) * 18">
+                @if (row.category.children.length) {
+                  <button class="toggle" [attr.aria-label]="(collapsed().has(row.category.id) ? 'Expandir ' : 'Recolher ') + row.category.name" [attr.aria-expanded]="!!query().trim() || !collapsed().has(row.category.id)" [disabled]="!!query().trim()" (click)="toggle(row.category.id)">{{ query().trim() || !collapsed().has(row.category.id) ? '⌄' : '›' }}</button>
+                } @else { <span class="toggle-spacer"></span> }
+                <span class="folder" aria-hidden="true"></span><span class="name">{{ row.category.name }}</span>
+              </div>
+              <span class="visibility" [class.hidden]="!row.category.visible">{{ row.category.visible ? 'Visível' : 'Oculta' }}</span>
+            </div>
+          } @empty {
+            <div class="empty"><h3>{{ query().trim() ? 'Nenhuma categoria encontrada' : 'Nenhuma categoria autorizada' }}</h3><p>{{ query().trim() ? 'Experimente outro termo de busca.' : 'Seu perfil não possui categorias disponíveis para esta operação.' }}</p></div>
+          }
+          <footer class="panel-footer">{{ rows().length }} de {{ items().length }} registros exibidos · Atualize para conferir novamente as permissões.</footer>
+        </section>
+      }
+    </main>
+  </div>
+</div>
