@@ -46,6 +46,7 @@ lms:
     read-timeout: ${MOODLE_READ_TIMEOUT:10s}
 
   access:
+    category-write-enabled: ${LMS_CATEGORY_WRITE_ENABLED:false}
     category-read-enabled: ${LMS_CATEGORY_READ_ENABLED:false}
     enabled: ${LMS_ACADEMIC_ACCESS_ENABLED:false}
     identity-url: ${IDENTITY_SERVICE_URL:http://localhost:18082}

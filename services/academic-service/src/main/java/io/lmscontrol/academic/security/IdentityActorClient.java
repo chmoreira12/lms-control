@@ -11,10 +11,10 @@ import org.springframework.web.client.RestClientException;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Resolves server-derived actor on each request; no positive cache or redirects. */
-final class IdentityActorClient {
-    record Actor(long id, String scope) {}
-    static final class Failure extends RuntimeException {
-        final boolean denied;
+public final class IdentityActorClient {
+    public record Actor(long id, String scope) {}
+    public static final class Failure extends RuntimeException {
+        public final boolean denied;
         Failure(boolean denied) { super("Actor resolution failed"); this.denied = denied; }
     }
 
@@ -22,7 +22,7 @@ final class IdentityActorClient {
     private final URI endpoint;
     private final String secret;
 
-    IdentityActorClient(URI origin, String secret) {
+    public IdentityActorClient(URI origin, String secret) {
         if (!java.util.Set.of("http://localhost:18082", "http://identity-service:18082").contains(origin.toString())
                 || !secret.matches("[a-f0-9]{64}")) {
             throw new IllegalArgumentException("Invalid lab identity client configuration");
@@ -36,7 +36,7 @@ final class IdentityActorClient {
         client = RestClient.builder().requestFactory(factory).build();
     }
 
-    Actor resolve(String token) {
+    public Actor resolve(String token) {
         if (token == null || !token.matches("[A-Za-z0-9_-]{43}")) throw new Failure(true);
         var form = new LinkedMultiValueMap<String, String>();
         form.add("token", token);
