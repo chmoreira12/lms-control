@@ -3,6 +3,8 @@ spring:
     name: api-gateway
   cloud:
     gateway:
+    access-enabled: ${LMS_GATEWAY_ACCESS_ENABLED:false}
+    academic-secret: ${LMS_GATEWAY_ACADEMIC_SECRET:}
     auth-enabled: ${LMS_GATEWAY_AUTH_ENABLED:false}
     identity-secret: ${LMS_GATEWAY_IDENTITY_SECRET:}
       server:

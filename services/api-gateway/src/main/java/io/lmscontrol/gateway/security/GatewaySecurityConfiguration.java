@@ -22,7 +22,8 @@ public class GatewaySecurityConfiguration {
 
     @Bean
     SecurityWebFilterChain gatewaySecurity(ServerHttpSecurity http,
-            @org.springframework.beans.factory.annotation.Value("${lms.gateway.auth-enabled:false}") boolean authEnabled) {
+            @org.springframework.beans.factory.annotation.Value("${lms.gateway.auth-enabled:false}") boolean authEnabled,
+            @org.springframework.beans.factory.annotation.Value("${lms.gateway.access-enabled:false}") boolean accessEnabled) {
         return http
                 .authorizeExchange(auth -> {
                     auth.pathMatchers(HttpMethod.GET, "/actuator/health",
@@ -33,6 +34,7 @@ public class GatewaySecurityConfiguration {
                                 "/auth/lab/verified", "/auth/lab/denied", "/auth/lab/session").permitAll();
                         auth.pathMatchers(HttpMethod.POST, "/auth/lab/logout").permitAll();
                     }
+                    if (authEnabled && accessEnabled) auth.pathMatchers(HttpMethod.GET, "/api/v1/access/check").permitAll();
                     auth.anyExchange().denyAll();
                 })
                 // Identity applies exact Origin/custom-header CSRF guard on this single route.

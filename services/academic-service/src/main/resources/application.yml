@@ -44,3 +44,9 @@ lms:
     token: ${MOODLE_SITE_PROBE_TOKEN:}
     connect-timeout: ${MOODLE_CONNECT_TIMEOUT:3s}
     read-timeout: ${MOODLE_READ_TIMEOUT:10s}
+
+  access:
+    enabled: ${LMS_ACADEMIC_ACCESS_ENABLED:false}
+    identity-url: ${IDENTITY_SERVICE_URL:http://localhost:18082}
+    identity-secret: ${LMS_ACADEMIC_IDENTITY_SECRET:}
+    gateway-secret: ${LMS_GATEWAY_ACADEMIC_SECRET:}
