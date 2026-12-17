@@ -25,7 +25,8 @@ public class GatewaySecurityConfiguration {
             @org.springframework.beans.factory.annotation.Value("${lms.gateway.auth-enabled:false}") boolean authEnabled,
             @org.springframework.beans.factory.annotation.Value("${lms.gateway.access-enabled:false}") boolean accessEnabled,
             @org.springframework.beans.factory.annotation.Value("${lms.gateway.category-read-enabled:false}") boolean categories,
-            @org.springframework.beans.factory.annotation.Value("${lms.gateway.ui-enabled:false}") boolean ui) {
+            @org.springframework.beans.factory.annotation.Value("${lms.gateway.ui-enabled:false}") boolean ui,
+            @org.springframework.beans.factory.annotation.Value("${lms.gateway.category-write-enabled:false}") boolean writes) {
         return http
                 .authorizeExchange(auth -> {
                     auth.pathMatchers(HttpMethod.GET, "/actuator/health",
@@ -39,13 +40,17 @@ public class GatewaySecurityConfiguration {
                     if (authEnabled && accessEnabled) auth.pathMatchers(HttpMethod.GET, "/api/v1/access/check").permitAll();
                     if (authEnabled && accessEnabled && categories) auth.pathMatchers(HttpMethod.GET, "/api/v1/categories").permitAll();
                     if (authEnabled && accessEnabled && categories && ui) auth.pathMatchers(HttpMethod.GET, "/ui/**").permitAll();
+                    if (authEnabled && accessEnabled && categories && writes)
+                        auth.pathMatchers(HttpMethod.GET, "/api/v1/categories/operations").permitAll()
+                            .pathMatchers(HttpMethod.POST, "/api/v1/categories/operations").permitAll();
                     auth.anyExchange().denyAll();
                 })
                 // Identity applies exact Origin/custom-header CSRF guard on this single route.
                 .csrf(csrf -> csrf.requireCsrfProtectionMatcher(exchange -> {
                     var request = exchange.getRequest();
                     if (authEnabled && HttpMethod.POST.equals(request.getMethod())
-                            && "/auth/lab/logout".equals(request.getPath().value())) {
+                            && ("/auth/lab/logout".equals(request.getPath().value())
+                            || (accessEnabled && categories && writes && "/api/v1/categories/operations".equals(request.getPath().value())))) {
                         return org.springframework.security.web.server.util.matcher.ServerWebExchangeMatcher.MatchResult.notMatch();
                     }
                     return java.util.Set.of(HttpMethod.GET, HttpMethod.HEAD, HttpMethod.TRACE, HttpMethod.OPTIONS)
