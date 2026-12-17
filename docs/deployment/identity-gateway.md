@@ -45,3 +45,5 @@ Backend CI now packages the verified JAR and passes the exact container images b
 Central browser session lifecycle can now be exercised directly on the Identity loopback origin using LMS_BRIDGE_ENABLED=true, LMS_BROWSER_ENABLED=true and LMS_SESSION_ENABLED=true; all default false. See [central sessions](../security/central-sessions.md). Gateway remains restricted to health routes; do not expose the lab HTTP flow publicly. New CI pending.
 
 Optional compose.auth.yaml activates Gateway-mode browser login and resource actor resolution with three separate credentials. Default Compose remains health-only. See [Gateway auth guide](../security/gateway-auth.md) for the full lab command, live CI and limitations. No production deployment.
+
+The Gateway baseline passed 49939787636/49939787980. Optional LMS_CATEGORY_READ_ENABLED=true must be configured before creating/recreating Moodle and the auth overlay services; see docs/domains/categories-read.md. New category CI pending.

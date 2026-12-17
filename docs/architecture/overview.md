@@ -64,3 +64,5 @@ Each service is independently buildable/deployable (Maven pom, Dockerfile, owned
 
 ## Gateway authentication increment (lab)
 The direct central session lifecycle is validated. Optional signed Gateway callback audience and narrowly scoped credential-authenticated calls now connect Gateway, Identity and Academic. Academic resolves the browser session against Identity, which checks Moodle live; the only new Academic route is an identity-only diagnostic. No target authorization or data access yet. See [gateway-auth](../security/gateway-auth.md). New CI pending.
+
+Gateway acceptance is recorded in docs/security/gateway-auth.md. First category read slice uses a fixed, operation-specific authority transport through Identity to avoid distributing raw Moodle handles. Academic owns the typed category projection/API contract; Moodle decides actual category access. Identity is not a generic academic-data proxy or data owner. Future domains must review whether a narrow delegated assertion protocol is preferable to adding more operation transports. See docs/domains/categories-read.md.

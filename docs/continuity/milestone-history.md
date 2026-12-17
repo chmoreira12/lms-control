@@ -142,3 +142,13 @@ Append chronological entries after significant milestones; preserve prior entrie
 ## 2026-12-16 — Gateway YAML correction
 - Backend CI 49939391115 confirmed Gateway compilation passed after the headerNames correction, but ApplicationContext failed in all 3 Gateway tests due to malformed application.yml. The string edits had inserted lms.gateway flags under spring.cloud.gateway and misplaced server.forward-headers-strategy. 5ae8b4e removed an invalid nested line but did not complete the fix; 5a78841 rewrote the entire YAML with proper hierarchy, lab flags under lms.gateway and forwarding strategy at root server. Intermediate runs superseded; no history rewriting.
 - Final backend 49939787636 and live 49939787980 pending. Infrastructure 49939266765 pending. Next: verify final runs, not intermediate ones; no category data route until acceptance.
+
+## 2026-12-16 — Gateway accepted; first category read vertical slice
+- Backend CI 49939787636 passed all four jobs, including verified images and network smoke; Moodle Integration CI 49939787980 passed all prior six Identity live tests (zero failures/errors/skips) and the Gateway HTTP/Chromium test, with the final log marker confirming authenticated browser routing, live resource actor resolution and negative boundaries. Infrastructure CI 49939266765 passed. Gateway lab baseline accepted.
+- 881daa7097f1f83a7009426f33c7bb5db4a106b4: Moodle authorized category projection.
+- a23338ae3b18b8dfb9d2d6ab1cd5b5467d3b0d83: private Identity delegation; intermediate backend 49943613025 passed.
+- f6e69feaa16bc940b4c8e18311220025b147d92e: typed Academic API and strict parser tests.
+- 1bae70ff3fb3a8c681c866942b6aedc3f48cc38e: optional Gateway route and flags.
+- 53a0dd445c9ab785accfa8d493eaa78742da15a3: live category context tests.
+- 0d8c0294775d34dddd4df19620a929b0012fd5a6: Moodle flag passed at creation.
+- New backend 49944034086, infrastructure 49944123789, live 49944123895 pending at checkpoint. No category pass claimed. Phase 06 started, no mutations or UI yet. Next verify then expanded read tests, first Angular tree and safe mutation design.
