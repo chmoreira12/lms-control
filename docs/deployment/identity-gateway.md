@@ -47,3 +47,5 @@ Central browser session lifecycle can now be exercised directly on the Identity 
 Optional compose.auth.yaml activates Gateway-mode browser login and resource actor resolution with three separate credentials. Default Compose remains health-only. See [Gateway auth guide](../security/gateway-auth.md) for the full lab command, live CI and limitations. No production deployment.
 
 The Gateway baseline passed 49939787636/49939787980. Optional LMS_CATEGORY_READ_ENABLED=true must be configured before creating/recreating Moodle and the auth overlay services; see docs/domains/categories-read.md. New category CI pending.
+
+The category baseline passed 49944034086/49944123789/49944123895. Optional UI overlay compose.ui.yaml serves Angular on the same Gateway origin /ui/; no separate public static port or cross-origin cookie setup. See [frontend guide](frontend.md). New UI live validation pending.

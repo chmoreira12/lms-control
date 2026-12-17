@@ -152,3 +152,16 @@ Append chronological entries after significant milestones; preserve prior entrie
 - 53a0dd445c9ab785accfa8d493eaa78742da15a3: live category context tests.
 - 0d8c0294775d34dddd4df19620a929b0012fd5a6: Moodle flag passed at creation.
 - New backend 49944034086, infrastructure 49944123789, live 49944123895 pending at checkpoint. No category pass claimed. Phase 06 started, no mutations or UI yet. Next verify then expanded read tests, first Angular tree and safe mutation design.
+
+## 2026-12-16 — Category read accepted; Angular workspace and extended acceptance
+- Backend CI 49944034086, Infrastructure CI 49944123789 and Moodle Integration CI 49944123895 completed successfully. Verified actual category test marker for hierarchy, context isolation, live capability changes, parent redaction and logout, plus six Identity live tests (zero failures/errors/skips). Initial category read slice accepted in the disposable lab.
+- 2c030fc68e0556289ccbc5f448e90b4c32751f28 — Angular workspace, exact reference pins/lockfile, strict compiler, Frontend CI.
+- 5f58d719423b9b1d604d8ce2958fbbb788deeedb — typed category API, bounded pagination, validated tree and tests.
+- 9a19a21d54abc9ded3e3f4392b5e1de299c75631 — responsive Portuguese workspace, session states, search, hierarchy controls and UI tests.
+- 84286f60a2bb14a09679badb6b7e3f2a7bf6ef33 — async pagination test synchronization and TestBed teardown.
+- 0e0424a7c338b3125416262f416bd0efcb489160 — static frontend image, Nginx CSP, Gateway /ui/ route and optional UI overlay.
+- 857e6eb7c2ed2c3ba2fcfe0c94cc9db66b9d8657 — UI test waits for actual asynchronous state.
+- 1b50b7016bd475a17c7f6c469f4cef56dbbad62f — extended Moodle pagination and hidden-category tests.
+- a4b4b6f2dc69a99b77ef6ad45871d810f2d643fb — real Angular Chromium E2E and integration CI.
+- Frontend CI 49946110675 on 857e6eb passed npm ci, 9/9 Vitest tests (3 files) and production Angular build (160.00 kB initial, 46.66 kB estimated transfer). Intermediate failures 49945570324/49945796748/49945929099/49946023948 were asynchronous test timing/teardown issues, superseded by the green run. Backend CI 49946023949 on 0e0424a and final Infrastructure CI 49946286900 / Moodle Integration CI 49946286820 on a4b4b6f were in progress at checkpoint. Later changes after the frontend run affect integration tests/CI only. No full new UI live acceptance claimed.
+- Next verify integrated markers and profile scan limits, then design auditable category mutations. No production claims.
