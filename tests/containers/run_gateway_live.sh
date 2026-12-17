@@ -14,3 +14,6 @@ done
 docker compose -f compose.yaml -f compose.apps.yaml -f compose.ci.yaml -f compose.auth.yaml config --quiet
 docker compose -f compose.yaml -f compose.apps.yaml -f compose.ci.yaml -f compose.auth.yaml up -d --no-build --wait --wait-timeout 240 api-gateway
 python3 tests/containers/moodle_gateway_flow.py
+if [[ "${LMS_CATEGORY_READ_ENABLED:-false}" == true ]]; then
+  python3 tests/containers/moodle_categories_flow.py
+fi

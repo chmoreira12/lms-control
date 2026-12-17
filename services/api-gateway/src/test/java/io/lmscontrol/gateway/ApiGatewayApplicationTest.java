@@ -55,7 +55,7 @@ class ApiGatewayApplicationTest {
     @Test
     void deniesAdministrativeRoutesAndNonGetHealthRequests() throws Exception {
         int before = CALLS.get();
-        for (String path : new String[]{"/api/v1/courses", "/api/v1/auth/session", "/actuator/env",
+        for (String path : new String[]{"/api/v1/courses", "/api/v1/categories", "/api/v1/auth/session", "/actuator/env",
                 "/health/academic/extra", "/health/unknown"}) {
             assertThat(send(path, "GET").statusCode()).isEqualTo(403);
         }

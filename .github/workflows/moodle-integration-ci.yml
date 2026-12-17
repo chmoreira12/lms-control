@@ -14,6 +14,8 @@ on:
       - 'compose.ci.yaml'
       - 'compose.auth.yaml'
       - 'tests/containers/moodle_gateway_flow.py'
+      - 'tests/containers/moodle_categories_flow.py'
+      - 'tests/containers/moodle_session_handles.py'
       - 'tests/containers/run_gateway_live.sh'
       - 'tests/containers/issue_identity_grant.py'
       - 'tests/containers/moodle_browser_flow.py'
@@ -35,6 +37,8 @@ on:
       - 'compose.ci.yaml'
       - 'compose.auth.yaml'
       - 'tests/containers/moodle_gateway_flow.py'
+      - 'tests/containers/moodle_categories_flow.py'
+      - 'tests/containers/moodle_session_handles.py'
       - 'tests/containers/run_gateway_live.sh'
       - 'tests/containers/issue_identity_grant.py'
       - 'tests/containers/moodle_browser_flow.py'
@@ -140,7 +144,9 @@ jobs:
           mvn -B -ntp -Dtest=IdentityMoodleLiveTest,IdentityBrowserLiveTest test
           # Separate JVMs prevent two defined-port Spring contexts sharing port 18082.
           mvn -B -ntp -Dtest=CentralSessionLiveTest test
-      - name: Verify live Gateway and Academic actor resolution
+      - name: Verify live Gateway, actor resolution and category isolation
+        env:
+          LMS_CATEGORY_READ_ENABLED: 'true'
         run: bash tests/containers/run_gateway_live.sh
       - name: Clean disposable lab
         if: always()

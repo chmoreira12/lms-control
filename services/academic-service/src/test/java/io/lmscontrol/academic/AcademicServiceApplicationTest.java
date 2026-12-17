@@ -64,7 +64,7 @@ class AcademicServiceApplicationTest {
 
     @Test
     void academicAndAdministrativeRoutesAreDeniedUntilAuthenticationIsImplemented() throws Exception {
-        for (String path : new String[]{"/api/v1/courses", "/actuator/env", "/actuator/prometheus"}) {
+        for (String path : new String[]{"/api/v1/courses", "/api/v1/categories", "/actuator/env", "/actuator/prometheus"}) {
             assertThat(get(path).statusCode()).isEqualTo(403);
         }
     }
