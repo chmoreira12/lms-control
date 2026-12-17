@@ -138,3 +138,7 @@ Append chronological entries after significant milestones; preserve prior entrie
 - 0feb720621128c440ee5b4269a5d6a2f500a49f7: identity-only Academic access diagnostic, resource credential and Gateway route.
 - 1df006c5c4c0fa7b029c4f00294791ffbde99614: optional Compose auth overlay and actual HTTP/Chromium live test.
 - Backend 49939072813 failed Gateway compilation (Spring 7 HttpHeaders.keySet), other two services passed, network skipped. 718001fa4ad5d9e36f68b5643a20ccd90cb82fc6 fixes headerNames and inbound forwarded origin handling. New 49939391115/49939391133/49939266765 pending. No new acceptance claimed. Next verify then category context authorization, no academic records exposed.
+
+## 2026-12-16 — Gateway YAML correction
+- Backend CI 49939391115 confirmed Gateway compilation passed after the headerNames correction, but ApplicationContext failed in all 3 Gateway tests due to malformed application.yml. The string edits had inserted lms.gateway flags under spring.cloud.gateway and misplaced server.forward-headers-strategy. 5ae8b4e removed an invalid nested line but did not complete the fix; 5a78841 rewrote the entire YAML with proper hierarchy, lab flags under lms.gateway and forwarding strategy at root server. Intermediate runs superseded; no history rewriting.
+- Final backend 49939787636 and live 49939787980 pending. Infrastructure 49939266765 pending. Next: verify final runs, not intermediate ones; no category data route until acceptance.
