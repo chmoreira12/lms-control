@@ -10,7 +10,8 @@ from concurrent.futures import ThreadPoolExecutor
 from moodle_gateway_flow import EDGE, ACADEMIC, IDENTITY, MOODLE, authorize, request
 from moodle_categories_flow import all_categories
 from moodle_eligibility import browser, login
-from moodle_session_handles import lab_cli
+from moodle_session_handles import lab_cli, acquire
+from moodle_grants import request as backchannel, SECRET
 
 URL = EDGE + "/api/v1/categories/operations"
 STAGE = "startup"
@@ -59,7 +60,7 @@ def main():
     request(empty, IDENTITY + "/internal/v1/academic/category-operation", 401, {"token": "x" * 43, "operationId": initial["operationId"]})
     request(empty, EDGE + "/internal/v1/academic/category-operation", 403, {"token": "x" * 43, "operationId": initial["operationId"]})
     STAGE = "csrf"
-    globaljar, _, _ = login("lab_manager_001")
+    globaljar, globalkey, _ = login("lab_manager_001")
     authorize(globaljar)
     post(globaljar, initial, 403, origin=None)
     post(globaljar, initial, 403, origin=MOODLE)
@@ -88,11 +89,32 @@ def main():
     submit(globaljar, command("MOVE", categoryId=category, parentId=destination))
     assert item(globaljar, category)["parentId"] == destination
     assert item(globaljar, child)["parentId"] == category
+    STAGE = "cascade-capability"
+    coursekey = "LMS-CASCADE-" + suffix
+    lab_cli("""
+require_once($CFG->dirroot . '/course/lib.php');
+\\core\\session\\manager::set_user(get_admin());
+create_course((object)['fullname' => 'Synthetic cascade course', 'shortname' => '""" + coursekey + """',
+    'category' => """ + str(child) + """, 'visible' => 1]);
+""")
+    rolecontext = """
+$role = $DB->get_field('role', 'id', ['shortname' => 'manager'], MUST_EXIST);
+$course = $DB->get_field('course', 'id', ['shortname' => '""" + coursekey + """'], MUST_EXIST);
+$context = context_course::instance($course)->id;
+"""
+    try:
+        lab_cli(rolecontext + "assign_capability('moodle/course:visibility', CAP_PROHIBIT, $role, $context, true);")
+        submit(globaljar, command("VISIBILITY", categoryId=category, visible=False), "REJECTED")
+        assert item(globaljar, category)["visible"]
+    finally:
+        lab_cli(rolecontext + "unassign_capability('moodle/course:visibility', $role, $context);")
     STAGE = "visibility"
     submit(globaljar, command("VISIBILITY", categoryId=category, visible=False))
     assert not item(globaljar, category)["visible"] and not item(globaljar, child)["visible"]
+    lab_cli("if ((int)$DB->get_field('course', 'visible', ['shortname' => '" + coursekey + "']) !== 0) exit(3);")
     submit(globaljar, command("VISIBILITY", categoryId=category, visible=True))
     assert item(globaljar, category)["visible"] and item(globaljar, child)["visible"]
+    lab_cli("if ((int)$DB->get_field('course', 'visible', ['shortname' => '" + coursekey + "']) !== 1) exit(3);")
 
     STAGE = "scope"
     scoped, _, logout = login("lab_manager_002")
@@ -122,6 +144,18 @@ if ((int)$row->userid !== (int)$actor || $row->status !== 'SUCCEEDED'
     with browser(scoped).open(logout, timeout=30) as response:
         response.read()
     post(scoped, command("RENAME", categoryId=own, name="Expired"), 403)
+    STAGE = "remote-idempotency"
+    authority = acquire(globaljar, globalkey)
+    remote = command("CREATE", parentId=destination, name="Receipt Lab " + suffix)
+    fields = {"handle": authority["handle"], "command": json.dumps(remote)}
+    assert backchannel("category_operation", fields, secret=None)[0] == 401
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        receipts = list(pool.map(lambda _: backchannel("category_operation", fields, secret=SECRET), range(2)))
+    assert receipts[0][0] == receipts[1][0] == 200
+    assert receipts[0][1] == receipts[1][1] and receipts[0][1]["status"] == "SUCCEEDED"
+    assert len([c for c in all_categories(globaljar) if c["name"] == remote["name"]]) == 1
+    assert backchannel("category_operation", {"handle": authority["handle"], "operationId": remote["operationId"]}, secret=SECRET) == receipts[0]
+    print("Category authority: concurrent direct receipt replay and course cascade verified")
     STAGE = "performance"
     durations = []
     for _ in range(10):

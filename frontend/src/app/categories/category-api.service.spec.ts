@@ -32,6 +32,35 @@ describe('category authority client', () => {
     expect(() => parsePage({items: [{id: 1, parentId: 1, name: 'A', visible: true}], nextAfter: null}, 0)).toThrow();
   });
 
+  it('reconciles an unknown result with GET and never repeats the write', async () => {
+    const api = TestBed.inject(CategoryApi);
+    const http = TestBed.inject(HttpTestingController);
+    const id = '00000000-0000-4000-8000-000000000001';
+    const command = { operationId: id, action: 'CREATE' as const, parentId: 0, name: 'Lab' };
+    const body = { operationId: id, action: 'CREATE', status: 'UNKNOWN', categoryId: null,
+      createdAt: '2026-12-16T00:00:00Z', updatedAt: '2026-12-16T00:00:00Z' };
+    const result = api.mutate(command);
+    const request = http.expectOne('/api/v1/categories/operations');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.get('X-LMS-CSRF')).toBe('category-write');
+    expect(request.request.body).toEqual(command);
+    request.flush(body, { status: 202, statusText: 'Accepted' });
+    expect((await result).status).toBe('UNKNOWN');
+    const confirmed = api.reconcile(id);
+    const lookup = http.expectOne('/api/v1/categories/operations?operationId=' + id);
+    expect(lookup.request.method).toBe('GET');
+    lookup.flush({...body, status: 'SUCCEEDED', categoryId: 5});
+    expect((await confirmed).categoryId).toBe(5);
+    http.expectNone(r => r.method === 'POST');
+  });
+
+  it('preserves read-only mode when the operations route is disabled', async () => {
+    const result = TestBed.inject(CategoryApi).operationHistory();
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/categories/operations')
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    expect(await result).toBeNull();
+  });
+
   it('maps denied session and keeps logout same-origin with CSRF header', async () => {
     const api = TestBed.inject(CategoryApi);
     const http = TestBed.inject(HttpTestingController);
