@@ -19,3 +19,11 @@ if [[ "${LMS_CATEGORY_READ_ENABLED:-false}" == true ]]; then
   python3 tests/containers/moodle_categories_flow.py
   python3 tests/containers/moodle_categories_extended.py
 fi
+
+if [[ "${LMS_UI_TEST:-false}" == true ]]; then
+  test "${LMS_CATEGORY_READ_ENABLED:-false}" = true
+  docker compose -f compose.yaml -f compose.apps.yaml -f compose.ci.yaml -f compose.auth.yaml -f compose.ui.yaml config --quiet
+  docker compose -f compose.yaml -f compose.apps.yaml -f compose.ci.yaml -f compose.auth.yaml -f compose.ui.yaml build frontend
+  docker compose -f compose.yaml -f compose.apps.yaml -f compose.ci.yaml -f compose.auth.yaml -f compose.ui.yaml up -d --no-build --wait --wait-timeout 240 api-gateway
+  python3 tests/containers/moodle_frontend_flow.py
+fi
