@@ -3,10 +3,6 @@ spring:
     name: api-gateway
   cloud:
     gateway:
-    access-enabled: ${LMS_GATEWAY_ACCESS_ENABLED:false}
-    academic-secret: ${LMS_GATEWAY_ACADEMIC_SECRET:}
-    auth-enabled: ${LMS_GATEWAY_AUTH_ENABLED:false}
-    identity-secret: ${LMS_GATEWAY_IDENTITY_SECRET:}
       server:
         webflux:
           httpclient:
@@ -14,6 +10,7 @@ spring:
             response-timeout: 5s
 
 server:
+  forward-headers-strategy: none
   address: ${SERVER_ADDRESS:127.0.0.1}
   port: ${SERVER_PORT:18083}
   error:
@@ -37,5 +34,9 @@ management:
 
 lms:
   gateway:
+    auth-enabled: ${LMS_GATEWAY_AUTH_ENABLED:false}
+    access-enabled: ${LMS_GATEWAY_ACCESS_ENABLED:false}
+    identity-secret: ${LMS_GATEWAY_IDENTITY_SECRET:}
+    academic-secret: ${LMS_GATEWAY_ACADEMIC_SECRET:}
     academic-url: ${ACADEMIC_SERVICE_URL:http://localhost:18081}
     identity-url: ${IDENTITY_SERVICE_URL:http://localhost:18082}
