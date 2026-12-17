@@ -1,0 +1,14 @@
+# Optional same-origin browser UI; requires the disposable auth overlay.
+services:
+  frontend:
+    build:
+      context: ./frontend
+  identity-service:
+    environment:
+      LMS_UI_ENABLED: "true"
+  api-gateway:
+    environment:
+      LMS_UI_ENABLED: "true"
+    depends_on:
+      frontend:
+        condition: service_healthy

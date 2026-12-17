@@ -33,16 +33,19 @@ final class LabBrowserController {
     private final ObjectProvider<CentralSessionService> sessions;
     private final SessionRevoker revoker;
     private final LabBrowserBoundary boundary;
+    private final boolean ui;
 
     LabBrowserController(LoginTransactionService transactions, SessionRevalidator revalidator,
             @Value("${lms.bridge.secret}") String secret,
-            ObjectProvider<CentralSessionService> sessions, SessionRevoker revoker, LabBrowserBoundary boundary) {
+            ObjectProvider<CentralSessionService> sessions, SessionRevoker revoker, LabBrowserBoundary boundary,
+            @Value("${lms.bridge.ui-enabled:false}") boolean ui) {
         this.transactions = transactions;
         this.revalidator = revalidator;
         this.authorization = new BrowserAuthorizationRequest(secret);
         this.sessions = sessions;
         this.revoker = revoker;
         this.boundary = boundary;
+        this.ui = ui;
     }
 
     @GetMapping("/auth/lab/start")
@@ -101,6 +104,13 @@ final class LabBrowserController {
 
     @GetMapping("/auth/lab/verified")
     ResponseEntity<String> verified(HttpServletRequest request) {
+        if (ui && boundary.gateway() && sessions.getIfAvailable() != null) {
+            if (!boundary.accepts(request) || request.getQueryString() != null)
+                return ResponseEntity.badRequest().headers(headers()).build();
+            var headers = headers();
+            headers.setLocation(URI.create("/ui/"));
+            return ResponseEntity.status(HttpStatus.SEE_OTHER).headers(headers).build();
+        }
         return result(request, sessions.getIfAvailable() == null
                 ? "Pagina de teste da troca de autorizacao. Nao representa uma sessao autenticada."
                 : "Retorno da autorizacao. Consulte a sessao para confirmar o acesso.");
