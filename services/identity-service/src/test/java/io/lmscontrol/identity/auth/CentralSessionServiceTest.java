@@ -109,6 +109,25 @@ class CentralSessionServiceTest {
         assertThatThrownBy(() -> checking.authenticate(session.token())).isInstanceOf(GrantExchangeException.class);
     }
 
+    @Test void remoteRevocationFailureStillDeletesLocalSession() {
+        var service = service(now);
+        var session = service.issue(actor(120));
+        assertThatThrownBy(() -> service.revoke(session.token(), handle -> {
+            throw new GrantExchangeException(GrantExchangeException.Kind.UNAVAILABLE);
+        })).isInstanceOf(GrantExchangeException.class);
+        assertThatThrownBy(() -> service.authenticate(session.token())).isInstanceOf(GrantExchangeException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM central_session", Long.class)).isZero();
+    }
+
+    @Test void remoteRevocationIsCalledExactlyOnceForLocalToken() {
+        var service = service(now);
+        var session = service.issue(actor(120));
+        var revoked = new AtomicReference<String>();
+        service.revoke(session.token(), revoked::set);
+        assertThat(revoked.get()).isEqualTo(actor(120).handle());
+        service.revoke(session.token(), handle -> { throw new AssertionError("Repeated remote call"); });
+    }
+
     @Test void deniedAuthorityDoesNotCreateSession() {
         failure.set(GrantExchangeException.Kind.UNAVAILABLE);
         assertThatThrownBy(() -> service(now).issue(actor(120))).isInstanceOf(GrantExchangeException.class);

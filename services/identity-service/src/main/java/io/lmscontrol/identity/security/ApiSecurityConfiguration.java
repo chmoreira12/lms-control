@@ -24,7 +24,8 @@ public class ApiSecurityConfiguration {
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http,
             @org.springframework.beans.factory.annotation.Value("${lms.bridge.enabled:false}") boolean bridge,
-            @org.springframework.beans.factory.annotation.Value("${lms.bridge.browser-enabled:false}") boolean browser) throws Exception {
+            @org.springframework.beans.factory.annotation.Value("${lms.bridge.browser-enabled:false}") boolean browser,
+            @org.springframework.beans.factory.annotation.Value("${lms.bridge.session-enabled:false}") boolean sessions) throws Exception {
         return http
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(HttpMethod.GET, "/actuator/health",
@@ -33,8 +34,17 @@ public class ApiSecurityConfiguration {
                         auth.requestMatchers(HttpMethod.GET, "/auth/lab/start", "/auth/lab/callback",
                                 "/auth/lab/verified", "/auth/lab/denied").permitAll();
                     }
+                    if (bridge && browser && sessions) {
+                        auth.requestMatchers(HttpMethod.GET, "/auth/lab/session").permitAll();
+                        auth.requestMatchers(HttpMethod.POST, "/auth/lab/logout").permitAll();
+                    }
                     auth.anyRequest().denyAll();
                 })
+                // Only the lab logout has its own strict Origin + custom-header CSRF guard.
+                .csrf(csrf -> csrf.ignoringRequestMatchers(request ->
+                        bridge && browser && sessions && "POST".equals(request.getMethod())
+                        && "/auth/lab/logout".equals(request.getServletPath())))
+                .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)

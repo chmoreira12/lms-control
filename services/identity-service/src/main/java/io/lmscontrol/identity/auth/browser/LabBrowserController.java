@@ -1,6 +1,9 @@
 package io.lmscontrol.identity.auth.browser;
 
 import io.lmscontrol.identity.auth.LoginTransactionService;
+import io.lmscontrol.identity.auth.CentralSessionService;
+import io.lmscontrol.identity.auth.SessionRevoker;
+import org.springframework.beans.factory.ObjectProvider;
 import io.lmscontrol.identity.auth.SessionRevalidator;
 import io.lmscontrol.identity.auth.GrantExchangeException;
 import jakarta.servlet.http.Cookie;
@@ -18,7 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Opt-in HTTP-only disposable lab flow. Never issues an authenticated central session. */
+/** Opt-in HTTP-only disposable lab flow. Session issuance requires a separate explicit flag. */
 @RestController
 @ConditionalOnExpression("${lms.bridge.enabled:false} && ${lms.bridge.browser-enabled:false}")
 final class LabBrowserController {
@@ -27,12 +30,17 @@ final class LabBrowserController {
     private final LoginTransactionService transactions;
     private final SessionRevalidator revalidator;
     private final BrowserAuthorizationRequest authorization;
+    private final ObjectProvider<CentralSessionService> sessions;
+    private final SessionRevoker revoker;
 
     LabBrowserController(LoginTransactionService transactions, SessionRevalidator revalidator,
-            @Value("${lms.bridge.secret}") String secret) {
+            @Value("${lms.bridge.secret}") String secret,
+            ObjectProvider<CentralSessionService> sessions, SessionRevoker revoker) {
         this.transactions = transactions;
         this.revalidator = revalidator;
         this.authorization = new BrowserAuthorizationRequest(secret);
+        this.sessions = sessions;
+        this.revoker = revoker;
     }
 
     @GetMapping("/auth/lab/start")
@@ -54,6 +62,8 @@ final class LabBrowserController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).headers(headers()).build();
         }
         boolean verified = false;
+        var service = sessions.getIfAvailable();
+        CentralSessionService.IssuedSession issued = null;
         var fields = request.getParameterMap();
         if (fields.size() == 2 && fields.containsKey("state") && fields.containsKey("code")
                 && fields.get("state").length == 1 && fields.get("code").length == 1) {
@@ -63,7 +73,13 @@ final class LabBrowserController {
             if (bindings.length == 1) {
                 try {
                     var actor = transactions.complete(fields.get("state")[0], bindings[0].getValue(), fields.get("code")[0]);
-                    revalidator.verify(actor);
+                    if (service == null) {
+                        revalidator.verify(actor);
+                    } else {
+                        String previous = LabSessionCookies.token(request);
+                        if (previous != null) service.revoke(previous, revoker);
+                        issued = service.issue(actor);
+                    }
                     verified = true;
                 } catch (GrantExchangeException ex) {
                     // Deliberately no credential, actor or upstream details in response/logs.
@@ -74,12 +90,18 @@ final class LabBrowserController {
         headers.setLocation(URI.create(verified ? "/auth/lab/verified" : "/auth/lab/denied"));
         // Do not erase another active transaction on an invalid callback.
         if (verified) headers.add(HttpHeaders.SET_COOKIE, cookie("", 0).toString());
+        if (issued != null) {
+            long seconds = Math.max(0, Duration.between(Instant.now(), issued.expiresAt()).toSeconds());
+            headers.add(HttpHeaders.SET_COOKIE, LabSessionCookies.cookie(issued.token(), seconds).toString());
+        }
         return ResponseEntity.status(HttpStatus.SEE_OTHER).headers(headers).build();
     }
 
     @GetMapping("/auth/lab/verified")
     ResponseEntity<String> verified(HttpServletRequest request) {
-        return result(request, "Pagina de teste da troca de autorizacao. Nao representa uma sessao autenticada.");
+        return result(request, sessions.getIfAvailable() == null
+                ? "Pagina de teste da troca de autorizacao. Nao representa uma sessao autenticada."
+                : "Retorno da autorizacao. Consulte a sessao para confirmar o acesso.");
     }
 
     @GetMapping("/auth/lab/denied")

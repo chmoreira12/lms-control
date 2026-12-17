@@ -36,6 +36,12 @@ class CentralSessionStore {
                 hash, Timestamp.from(now)).stream().findFirst();
     }
 
+    Optional<String> removeAndReturnHandle(String hash) {
+        return jdbc.query("""
+                DELETE FROM central_session WHERE token_hash = ? RETURNING authority_handle
+                """, (rs, row) -> rs.getString("authority_handle"), hash).stream().findFirst();
+    }
+
     void delete(String hash) {
         jdbc.update("DELETE FROM central_session WHERE token_hash = ?", hash);
     }

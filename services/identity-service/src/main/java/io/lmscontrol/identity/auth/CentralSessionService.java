@@ -14,10 +14,9 @@ import java.util.HexFormat;
 import static io.lmscontrol.identity.auth.GrantExchangeException.Kind.INVALID_GRANT;
 
 /**
- * Internal session lifecycle foundation. Deliberately not a Spring bean or HTTP endpoint.
- * Only a future verified browser callback may invoke issuance after browser acceptance.
+ * Internal session lifecycle. Activated by explicit lab configuration only.
  */
-final class CentralSessionService {
+public final class CentralSessionService {
     private static final Duration MAX_LIFETIME = Duration.ofMinutes(15);
     private final CentralSessionStore store;
     private final SessionRevalidator revalidator;
@@ -30,12 +29,12 @@ final class CentralSessionService {
         this.clock = clock;
     }
 
-    record IssuedSession(String token, Instant expiresAt) {
+    public record IssuedSession(String token, Instant expiresAt) {
         @Override public String toString() { return "IssuedSession[redacted]"; }
     }
 
     /** The supplied actor must originate from a completed server-side grant exchange. */
-    IssuedSession issue(RedeemedActor actor) {
+    public IssuedSession issue(RedeemedActor actor) {
         if (actor == null || !actor.expiresAt().isAfter(clock.instant())) {
             throw denied();
         }
@@ -54,7 +53,7 @@ final class CentralSessionService {
     }
 
     /** Point-in-time verification only; future business calls still check target capabilities. */
-    RedeemedActor authenticate(String token) {
+    public RedeemedActor authenticate(String token) {
         if (!valid(token)) throw denied();
         String hash = digest(token);
         var actor = store.findActive(hash, clock.instant()).orElseThrow(CentralSessionService::denied);
@@ -70,9 +69,14 @@ final class CentralSessionService {
         return current;
     }
 
-    /** Idempotent local revocation. Future HTTP layer must enforce CSRF and clear the cookie. */
+    /** Idempotent local revocation for internal tests. */
     void logout(String token) {
         if (valid(token)) store.delete(digest(token));
+    }
+
+    /** Delete locally first; never restore access if the remote authority is unavailable. */
+    public void revoke(String token, SessionRevoker revoker) {
+        if (valid(token)) store.removeAndReturnHandle(digest(token)).ifPresent(revoker::revoke);
     }
 
     private static boolean valid(String token) {
