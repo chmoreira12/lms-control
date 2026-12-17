@@ -165,3 +165,19 @@ Append chronological entries after significant milestones; preserve prior entrie
 - a4b4b6f2dc69a99b77ef6ad45871d810f2d643fb — real Angular Chromium E2E and integration CI.
 - Frontend CI 49946110675 on 857e6eb passed npm ci, 9/9 Vitest tests (3 files) and production Angular build (160.00 kB initial, 46.66 kB estimated transfer). Intermediate failures 49945570324/49945796748/49945929099/49946023948 were asynchronous test timing/teardown issues, superseded by the green run. Backend CI 49946023949 on 0e0424a and final Infrastructure CI 49946286900 / Moodle Integration CI 49946286820 on a4b4b6f were in progress at checkpoint. Later changes after the frontend run affect integration tests/CI only. No full new UI live acceptance claimed.
 - Next verify integrated markers and profile scan limits, then design auditable category mutations. No production claims.
+
+## 2026-12-16 — Category read UI accepted; full category write batch
+- Accepted baseline: Backend CI 49946023949, Frontend CI 49946110675, Infrastructure CI 49946286900 and Moodle Integration CI 49946286820 all completed successfully, including extended real category pagination/hidden capability and real Angular Chromium interaction.
+- 3ff05f8b0310da9c60e645d476674a34f7ac19ef — XMLDB install/upgrade v2026121603 and fixed PHP operation command contract.
+- c2b2024099ba2ef81c1995047affc79865f51b69 — Moodle create/rename/move/visibility via core APIs, capability checks, lock, transaction and audit receipt.
+- d14cf74bc6393b17da2d916fc2095ce49fcc4459 — Identity narrow mutation and receipt delegation.
+- 82dceed0e9bd797576f8ad738fc9d7bdc03fef17 — Academic V2 journal, command validation/canonical hash and persistent reservation.
+- 466cec81c13a1f97afda295c561a6caa37aa656c — Academic orchestration, local actor-owned history and receipt reconciliation API.
+- 4ce856747e17558bda8783312617ce5a3bfd6322 — Gateway exact read/write route, CSRF guard and opt-in flags.
+- 3f6f0b7cb654bdd69dfd4c2ab2cd0153083817bf — Angular forms, explicit confirmation, history and receipt lookup.
+- 14b6798f68bd6a9f55d65413b71913f52d16f53d — simplify Identity matcher after compilation failure.
+- 26e8927f961d36b4c26c0a1d01009c97ec81a1c7 — PostgreSQL concurrent/recovery tests and OpenAPI specification.
+- 5edef67e06c60ef5ff887de594d37aa6d5d032a8 — real Moodle and Angular mutation E2E workflow.
+- 683f30f871a0947e7a00d1935831be02bcd2fc4c — course cascade permission/visibility, Moodle receipt replay and frontend no-replay tests.
+- Backend CI 49951819362 completed successfully on 26e8927: all matrix builds, artifact promotion and application network smoke passed. CategoryCommandTest 2/2 and CategoryMutationServiceTest 5/5 passed (no failures/errors/skips); Academic suite 24 tests, 3 intentionally skipped live-only tests. Initial Identity compile failures on d14cf74 through 4ce8567 were corrected by 14b6798; Backend CI 49951639650 and Moodle Integration CI 49951639758 passed before write E2E activation. Frontend CI 49951540674 passed initial mutation UI; Infrastructure CI 49951969583 passed the fresh plugin schema and regression. Final test-only changes 683f30f require new Frontend CI 49952432562, Infrastructure CI 49952432621 and Moodle Integration CI 49952432684. At checkpoint these were in progress; no live write acceptance claimed.
+- Provisional global-only cascade policy; no automatic replay, no deletion; Audit Service and production security remain later phases. Verify final CI before closing phase 06, then courses. Owner requests whole-domain batches with granular commits.

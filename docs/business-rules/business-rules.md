@@ -25,4 +25,10 @@ Date/role/count semantics and institutional identity matching must be validated 
 ## Provisional lab category read policy (BR-04 / FR-13)
 - Category management list includes only contexts where the actor has local/lmscontrol:accesscentral and moodle/category:manage; hidden categories additionally require moodle/category:viewhiddencategories. No administrator shortcut. Confirm this policy with the target institution.
 - Only authorized parent references are returned. A category whose parent is outside scope is a root of the actor-visible projection, not a claim that it is a global root. No unauthorized ancestor names/IDs.
-- Read-only pages ordered by category ID, not Moodle visual sort order; the hierarchy is represented by parentId. No mutation enabled.
+- Read-only pages ordered by category ID, not Moodle visual sort order; the hierarchy is represented by parentId. Optional mutations use a separate fixed command endpoint.
+
+## Provisional lab category write policy (FR-13 / BR-04)
+- No deletion. Creation requires actual parent capability (system for root); rename requires target capability. Name trimmed, nonempty, plain text up to 100 characters.
+- Movement/visibility may change inherited context access and affect child categories/courses; require system-level central/category management plus authorized source, destination, descendants and course update/visibility capabilities. Root destination requires system capability; self/descendant moves and showing under hidden parent denied. Explicit confirmation in UI, server remains authority. Bounded scan denies overly large cascades. This conservative policy requires institutional confirmation.
+- Same UUID+actor+canonical command is one operation; changed payload/actor conflicts. No uniqueness rule on names beyond Moodle's own behavior. Unknown status must be reconciled by receipt lookup; absence of a receipt never proves the mutation did not run. No automatic retry of writes. Native Moodle concurrent edits are not serialized by the plugin lock.
+- Persist minimal actor/action/status/target/timestamps and Moodle target before/after; audit service and durable cross-domain events remain later phases.

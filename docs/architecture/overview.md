@@ -69,3 +69,6 @@ Gateway acceptance is recorded in docs/security/gateway-auth.md. First category 
 
 ## Initial frontend slice
 The category read baseline passed live CI. Angular standalone workspace consumes the same-origin Gateway session/category APIs, builds a validated in-memory hierarchy and provides a Portuguese read-only interface. Optional static Nginx container is internal, not independently published; Gateway exposes only /ui/** GET when explicit UI/auth/access/category flags are enabled, strips browser credentials before forwarding static requests and removes upstream Set-Cookie. No frontend secrets or persistent token storage. Runtime acceptance pending. See docs/deployment/frontend.md.
+
+## Category operation journal and receipt boundary
+Academic owns local intent and actor-scoped audit projection. Identity owns authority handle and fixed delegated transport. Moodle owns the actual mutation and a receipt in the same delegated DB transaction. An unknown result is reconciled through a dedicated read of the receipt, not retried. No cross-service DB access or generic mutation proxy. This synchronous slice prepares reusable journal semantics; Kafka outbox/Audit Service and global request limits remain future work. See docs/domains/categories-write.md.
