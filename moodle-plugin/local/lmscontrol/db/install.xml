@@ -36,5 +36,26 @@
         <INDEX NAME="expiresat" UNIQUE="false" FIELDS="expiresat"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="local_lmscontrol_catop" COMMENT="Durable category mutation receipts and minimal audit snapshots">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="operationkey" TYPE="char" LENGTH="36" NOTNULL="true"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true"/>
+        <FIELD NAME="commandhash" TYPE="char" LENGTH="64" NOTNULL="true"/>
+        <FIELD NAME="action" TYPE="char" LENGTH="16" NOTNULL="true"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="16" NOTNULL="true"/>
+        <FIELD NAME="categoryid" TYPE="int" LENGTH="10" NOTNULL="false"/>
+        <FIELD NAME="beforedata" TYPE="text" NOTNULL="false"/>
+        <FIELD NAME="afterdata" TYPE="text" NOTNULL="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="operationkey" UNIQUE="true" FIELDS="operationkey"/>
+        <INDEX NAME="userid" UNIQUE="false" FIELDS="userid"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>
