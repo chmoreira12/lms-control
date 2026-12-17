@@ -20,7 +20,7 @@ describe('category workspace', () => {
   it('renders authorized categories and clears data on logout', async () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
-    await fixture.whenStable();
+    await vi.waitFor(() => expect(fixture.componentInstance.state()).toBe('ready'));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Child');
     expect(fixture.componentInstance.items().length).toBe(2);
@@ -34,7 +34,7 @@ describe('category workspace', () => {
     api.session.mockRejectedValue(new AccessDenied());
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
-    await fixture.whenStable();
+    await vi.waitFor(() => expect(fixture.componentInstance.state()).toBe('signed-out'));
     fixture.detectChanges();
     expect(api.categories).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('Entrar pelo Moodle');
@@ -43,7 +43,7 @@ describe('category workspace', () => {
   it('discards stale data on refresh failure', async () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
-    await fixture.whenStable();
+    await vi.waitFor(() => expect(fixture.componentInstance.state()).toBe('ready'));
     api.categories.mockRejectedValue(new Error('Failure'));
     await fixture.componentInstance.refresh();
     fixture.detectChanges();
